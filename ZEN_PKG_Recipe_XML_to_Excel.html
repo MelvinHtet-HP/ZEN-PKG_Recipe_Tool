@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZEN- PKG Recipes Tool – XML ⇄ Excel</title>
+<!-- the page icon is inside this file: the page needs nothing else from the web server (works from a folder and from GitHub Pages) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFAA2C'/%3E%3Cpath d='M8 12h13m-4-4 4 4-4 4M24 21H11m4-4-4 4 4 4' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  /* ================= FLAT UI THEME =================
+     Solid colour blocks, rounded corners, no shadows, no gradients. */
+  :root{
+    --bg:#DCEAFB;        /* pale blue page */
+    --navy:#2B5BB6;      /* royal blue (primary) */
+    --navy-2:#224C9C;
+    --blue:#5AA2F2;      /* sky blue (secondary) */
+    --blue-2:#4A92E3;
+    --sky:#EEF5FE;       /* very light blue fills */
+    --line:#D3E4FA;
+    --orange:#FFAA2C;    /* amber accent */
+    --orange-2:#F29A14;
+    --cream:#FFF4E0;
+    --ink:#1E3A6D;       /* dark text */
+    --muted:#6E8CBF;     /* soft blue text */
+    --red:#E5484D; --red-bg:#FDECEC;
+    --white:#fff;
+    --r-lg:14px; --r-md:10px; --r-sm:8px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Montserrat","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  button,input,select{font:inherit;color:inherit}
+  svg{display:block}
+  [hidden]{display:none!important}
+  .wrap{max-width:1480px;margin:0 auto;padding:22px 26px 44px}
+
+  /* ---------- App bar ---------- */
+  .appbar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+  .brand h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.2px}
+  .brand p{margin:0;color:var(--muted);font-size:12.5px;font-weight:600}
+  .tile{width:46px;height:46px;border-radius:var(--r-md);display:grid;place-items:center;color:#fff;flex:none}
+  .tile.orange{background:var(--orange)} .tile.navy{background:var(--navy)} .tile.blue{background:var(--blue)}
+  .tile.sm{width:36px;height:36px;border-radius:9px}
+  .tile.white{background:#fff;color:var(--navy)}
+  .seg{display:flex;gap:8px;background:#fff;padding:6px;border-radius:12px}
+  .seg button{border:0;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer;background:transparent;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .seg button:hover{background:var(--sky)}
+  .seg button.on{background:var(--navy);color:#fff}
+
+  /* ---------- Cards & tiles ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+  @media (max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
+  .card{background:#fff;border-radius:var(--r-lg);padding:18px 20px}
+  .card h2{margin:0 0 3px;font-size:16px;font-weight:800}
+  .hint{margin:0;color:var(--muted);font-size:13px;font-weight:500}
+  .head{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .head .tile{width:38px;height:38px;border-radius:9px}
+  .stats{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
+  .stat{border-radius:var(--r-lg);padding:16px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:132px}
+  .stat .ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.22);display:grid;place-items:center}
+  .stat b{font-size:38px;line-height:1;font-weight:800;letter-spacing:-1px}
+  .stat span{font-size:12.5px;font-weight:700;opacity:.92}
+  .stat.orange{background:var(--orange)} .stat.navy{background:var(--navy)} .stat.blue{background:var(--blue)}
+  .stat.red{background:var(--red)} .stat.white{background:#fff;color:var(--ink)} .stat.white .ico{background:var(--sky);color:var(--navy)}
+
+  /* ---------- Drop zone ---------- */
+  .drop{border:2px dashed #B7D3F6;border-radius:12px;background:var(--sky);padding:24px 18px;text-align:center;transition:.12s}
+  .drop.over{border-color:var(--navy);background:#E1EDFD}
+  .drop .big{font-weight:800;font-size:16px;margin:10px 0 2px}
+  .drop .tile{margin:0 auto}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+  /* ---------- Buttons: solid block + icon square on the right ---------- */
+  .btn{border:0;border-radius:var(--r-sm);padding:0 0 0 14px;height:40px;display:inline-flex;align-items:center;gap:12px;font-weight:700;cursor:pointer;color:#fff;background:var(--navy);white-space:nowrap}
+  .btn .ib{width:40px;height:40px;border-radius:0 var(--r-sm) var(--r-sm) 0;display:grid;place-items:center;background:rgba(0,0,0,.12)}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.blue{background:var(--blue)} .btn.orange{background:var(--orange)}
+  .btn.ghost{background:var(--sky);color:var(--navy)} .btn.ghost .ib{background:#DCEAFB}
+  .btn.danger{background:var(--red-bg);color:var(--red)} .btn.danger .ib{background:#FAD7D8}
+  .btn.plain{padding:0 14px}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,.iconbtn:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .iconbtn{border:0;width:32px;height:32px;border-radius:8px;display:inline-grid;place-items:center;cursor:pointer;background:var(--sky);color:var(--navy)}
+  .iconbtn:hover{background:var(--blue);color:#fff}
+  .iconbtn.rm:hover{background:var(--red);color:#fff}
+
+  /* ---------- Inputs, toggles ---------- */
+  .field{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+  .input,select.input{height:40px;padding:0 12px;border:2px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink);font-weight:600;outline:none}
+  .input:focus{border-color:var(--navy)}
+  .input.manual{border-color:#FFD99B;background:var(--cream)}
+  .toggle{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;font-size:13px;user-select:none}
+  .toggle input{position:absolute;opacity:0;pointer-events:none}
+  .toggle .sw{width:48px;height:26px;border-radius:999px;background:#C9DDF7;position:relative;transition:.15s;flex:none}
+  .toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+  .toggle input:checked + .sw{background:var(--navy)}
+  .toggle input:checked + .sw::after{left:25px}
+  .toggle input:focus-visible + .sw{outline:3px solid var(--orange);outline-offset:2px}
+
+  /* ---------- Status / chips ---------- */
+  .msg{color:var(--muted);font-weight:600;font-size:13px}
+  .note{border-radius:12px;padding:12px 16px;font-size:13px;font-weight:600}
+  .note.warn{background:var(--cream);color:#8A5200}
+  .note.err{background:var(--red-bg);color:#A52226}
+  .note ul{margin:6px 0 0;padding-left:18px;max-height:150px;overflow:auto}
+  /* duplicated file names: buttons under the warning, a list that stays closed until it is opened, a bar above the table */
+  .btn.sm{height:32px;font-size:12.5px} .btn.sm.plain{padding:0 12px} .btn:disabled{opacity:.45;cursor:default}
+  .dupbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .note details{margin-top:10px} .note summary{cursor:pointer;font-weight:800;width:fit-content;padding:6px 10px;border-radius:8px;background:#fff}
+  .duptable{max-height:280px;overflow:auto;margin-top:8px;border-radius:10px;background:#fff;border:2px solid #F3D9A6;color:var(--ink);font-weight:500}
+  .duptable th,.duptable td{padding:5px 10px;min-width:0} .duptable td{vertical-align:middle} .duptable td.wrap{white-space:normal} .duptable .btn.sm{height:26px} .duptable p{margin:8px 12px}
+  .dupnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border-radius:12px;background:var(--cream);color:#8A5200;font-size:13px;font-weight:600}
+  .dupnav .spacer{flex:1}
+  tbody tr.dup td.num{box-shadow:inset 5px 0 0 var(--orange)}   /* amber mark on every row whose file name is in the list twice */
+  .cfgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .cfg{display:flex;gap:12px;align-items:center;background:var(--sky);border-radius:12px;padding:12px}
+  .cfg b{display:block;font-weight:800;font-size:13.5px;word-break:break-word}
+  .cfg small{color:var(--muted);font-weight:600}
+  .badge{display:inline-block;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+  .b-identical{background:var(--sky);color:var(--navy)}
+  .b-changed{background:var(--orange);color:#fff}
+  .b-new{background:var(--navy);color:#fff}
+  .b-error{background:var(--red);color:#fff}
+
+  /* ---------- Toolbars ---------- */
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .bar .spacer{flex:1}
+  .fill{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto;gap:10px;align-items:end;margin:12px 0 4px}
+  @media (max-width:820px){.fill{grid-template-columns:1fr}}
+  .search{min-width:260px}
+
+  /* ---------- Tables ---------- */
+  .tablewrap{max-height:62vh;overflow:auto;border-radius:12px;background:#fff;border:2px solid var(--sky);margin-top:12px}
+  table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:left;vertical-align:top;white-space:nowrap;border-bottom:1px solid #E7F0FC}
+  thead th{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;font-weight:700;text-align:center;white-space:normal;min-width:90px;line-height:1.25}
+  thead th.m{background:var(--orange)}
+  thead th.x{min-width:44px;width:44px}
+  tbody tr:nth-child(even) td{background:#F5F9FF}
+  tbody tr:hover td{background:#E6F0FD}
+  td.num{color:var(--muted);text-align:right;font-weight:700}
+  td.empty{color:#B8CAE6} td.empty::after{content:"–"}
+  td.m{padding:4px 6px;background:var(--cream)!important}
+  td.m input{width:100%;min-width:130px;height:30px;padding:0 8px;border:2px solid transparent;background:transparent;border-radius:6px;font-weight:600}
+  td.m input:hover{border-color:#FFD99B}
+  td.m input:focus{border-color:var(--navy);background:#fff;outline:none}
+  td.x{text-align:center;padding:4px}
+  td.details{white-space:normal;min-width:340px;max-width:560px}
+  .chg{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .chg .k{font-weight:700;color:var(--navy)} .chg del{color:#A52226;text-decoration:none} .chg ins{color:#0E7A4F;text-decoration:none;font-weight:700}
+  .warnline{color:#8A5200;font-weight:600;margin-top:3px}
+  .noteline{color:var(--muted);font-weight:600;margin-top:3px}
+  .errline{color:#A52226;font-weight:700}
+  .sub{color:var(--muted);font-size:11.5px;font-weight:600}
+  .chk{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
+  .foot{margin:10px 0 0;color:var(--muted);font-size:12px;font-weight:600}
+  .empty-state{color:var(--muted);text-align:center;padding:18px;font-weight:600}
+
+  /* ---------- Viewer ---------- */
+  .modal{position:fixed;inset:0;background:rgba(30,58,109,.45);display:grid;place-items:center;padding:24px;z-index:50}
+  .sheet{background:#fff;border-radius:16px;width:min(1100px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+  .sheet header{background:var(--navy);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+  .sheet header h3{margin:0;font-size:15px;font-weight:800;margin-right:auto;word-break:break-all}
+  .sheet .tabs{display:flex;gap:6px;padding:12px 18px 0}
+  .sheet .tabs button{border:0;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:700;background:var(--sky);color:var(--navy);cursor:pointer}
+  .sheet .tabs button.on{background:var(--navy);color:#fff}
+  pre.code{margin:0;padding:14px 18px;overflow:auto;font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;background:#F7FAFF;border-top:3px solid var(--navy);flex:1}
+  pre.code .ln{display:block;white-space:pre}
+  pre.code .add{background:#E3F6EC;color:#0E5A3A}
+  pre.code .del{background:#FDECEC;color:#8E1B1F;text-decoration:line-through;text-decoration-color:#E5484D80}
+  pre.code .gap{color:var(--muted);font-style:italic}
+
+  /* ---------- Batches ---------- */
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  @media (max-width:980px){.two{grid-template-columns:minmax(0,1fr)}}
+  .batchlist{display:grid;gap:8px;max-height:250px;overflow:auto}
+  .batch{display:flex;gap:12px;align-items:center;background:var(--sky);border-radius:12px;padding:10px 12px}
+  .batch.on{background:#D3E5FC}
+  .batch .t{flex:1;min-width:0}
+  .batch b{display:block;font-weight:800;font-size:13.5px;overflow-wrap:anywhere}
+  .batch small{color:#4C6CA3;font-weight:600}
+  .batch .need{color:#8A5200;font-weight:700}
+  .batch .iconbtn{background:#fff}
+  .batch .iconbtn:hover{background:var(--blue)} .batch .iconbtn.rm:hover{background:var(--red)}
+  .note .x{float:right;margin:-4px -6px 0 8px}
+
+  /* ---------- Question box ---------- */
+  .askbox{background:#fff;border-radius:16px;width:min(620px,100%);max-height:90vh;overflow:auto;padding:22px 24px}
+  .askbox h3{margin:0 0 6px;font-size:18px;font-weight:800}
+  .askbox p{margin:0 0 10px;font-weight:500}
+  .askbox .names{background:var(--sky);border-radius:10px;padding:10px 14px 10px 28px;margin:0 0 14px;max-height:150px;overflow:auto;font-size:12.5px;font-weight:600}
+  .opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:12px;background:var(--sky);padding:12px 14px;margin-bottom:8px;cursor:pointer}
+  .opt:hover{background:#D3E5FC} .opt:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .opt b{display:block;font-weight:800} .opt small{font-weight:600;color:#4C6CA3}
+  .askbox .foot2{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+
+  /* ---------- Guide page ---------- */
+  .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  @media (max-width:980px){.flow{grid-template-columns:minmax(0,1fr)}}
+  .flow div.s{border-radius:12px;padding:14px;color:#fff;background:var(--navy)}
+  .flow div.s.b{background:#3A7FD0} .flow div.s.o{background:var(--orange);color:var(--ink)}
+  .flow i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#fff;color:var(--navy);font-style:normal;font-weight:800;margin-bottom:10px}
+  .flow b{display:block;font-weight:800;margin-bottom:3px} .flow span{font-size:12.5px;font-weight:600}
+  .map{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:1200px){.map{grid-template-columns:minmax(0,1fr)}}
+  .wire{background:var(--bg);border-radius:12px;padding:10px;display:grid;gap:7px}
+  .wire .r{display:grid;gap:7px}
+  .wire .w{background:#fff;border-radius:8px;min-height:30px;padding:6px 8px;display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700}
+  .wire .w.tall{min-height:74px} .wire .w.o{background:var(--orange)} .wire .w.n{background:var(--navy);color:#fff} .wire .w.c{background:var(--cream)}
+  .dot{flex:none;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11.5px;font-weight:800}
+  .w.n .dot{background:#fff;color:var(--navy)}
+  .legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px;font-weight:500}
+  .legend li{display:flex;gap:9px} .legend b{font-weight:800}
+  .bref{display:grid;gap:0}
+  .bref .row{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;border-top:2px solid var(--sky)}
+  .bref .row:first-child{border-top:0}
+  .bref p{margin:0;font-weight:500} .bref p b{font-weight:800}
+  @media (max-width:760px){.bref .row{grid-template-columns:minmax(0,1fr);gap:8px}}
+  .sub2{font-size:15px;font-weight:800;margin:0 0 10px}
+
+  /* ---------- Guided tour ---------- */
+  #tour{position:fixed;inset:0;z-index:60}
+  #tourHole{position:fixed;border-radius:12px;outline:4px solid var(--orange);box-shadow:0 0 0 200vmax rgba(20,40,80,.62);pointer-events:none}
+  #tourCard{position:fixed;width:min(390px,calc(100vw - 24px));background:#fff;border-radius:14px;padding:16px 18px;outline:none}
+  #tourCard .part{font-size:12px;font-weight:800;color:var(--navy)}
+  #tourCard h3{margin:4px 0 6px;font-size:17px;font-weight:800}
+  #tourCard p{margin:0 0 12px;font-weight:500}
+  .prog{height:6px;border-radius:99px;background:#DCEAFB;overflow:hidden;margin-bottom:12px} .prog i{display:block;height:100%;background:var(--orange)}
+  #tourCard .nav{display:flex;gap:8px;align-items:center} #tourCard .nav .spacer{flex:1}
+  .toggle .sw.on{background:var(--navy)} .toggle .sw.on::after{left:25px}
+  td.m input{min-width:152px}
+  .cfgs{max-height:250px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== APP BAR ===================== -->
+  <header class="appbar">
+    <div class="brand">
+      <div class="tile orange" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11"/><path d="m12 4 3 3-3 3"/><path d="M20 17H9"/><path d="m12 14-3 3 3 3"/></svg>
+      </div>
+      <div><h1>ZEN- PKG Recipes Tool</h1><p>Packaging line recipes · XML ⇄ Excel</p></div>
+    </div>
+    <nav class="seg" role="tablist" aria-label="Pages">
+      <button role="tab" id="tabA" class="on" aria-selected="true" aria-controls="panelA" type="button">XML → Excel</button>
+      <button role="tab" id="tabB" aria-selected="false" aria-controls="panelB" type="button">Excel → XML</button>
+      <button role="tab" id="tabG" aria-selected="false" aria-controls="panelG" type="button">Guide</button>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       PANEL A : XML → EXCEL
+       ========================================================= -->
+  <main id="panelA" class="grid" role="tabpanel" aria-labelledby="tabA">
+    <div class="top">
+      <section class="card">
+        <div class="head">
+          <div class="tile navy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+          <div><h2>Add recipes, batch by batch</h2>
+            <p class="hint">Every time you add files, they join the same list as a new batch. To carry on another day, open the Excel file you downloaded last time and add the next batch.</p></div>
+        </div>
+        <div id="dropA" class="drop">
+          <div class="tile blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></div>
+          <div class="big">Drop XML files or folders here</div>
+          <p class="hint">Any machine, any XML layout.</p>
+          <div class="btnrow">
+            <button class="btn" id="pickFiles" type="button"><span>Choose XML files</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i></button>
+            <button class="btn blue" id="pickFolder" type="button"><span>Choose folder</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></i></button>
+            <button class="btn orange" id="openBook" type="button"><span>Continue an Excel file</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></i></button>
+          </div>
+          <input type="file" id="fileInput" accept=".xml,text/xml,application/xml" multiple hidden>
+          <input type="file" id="folderInput" webkitdirectory multiple hidden>
+          <input type="file" id="contInput" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        </div>
+        <p class="msg" id="msgA" role="status" aria-live="polite" style="margin:10px 0 0"></p>
+      </section>
+
+      <div class="stats" style="--n:2" id="statsA">
+        <div class="stat orange"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div><div><b id="rowCount">0</b><br><span>recipes in the list</span></div></div>
+        <div class="stat blue"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></div><div><b id="batchCount">0</b><br><span>batches added</span></div></div>
+        <div class="stat white"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><div><b id="needCount">0</b><br><span>still need manual columns</span></div></div>
+        <div class="stat navy"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5"/><path d="M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></div><div><b id="issueCount">0</b><br><span>skipped files</span></div></div>
+      </div>
+    </div>
+
+    <div class="note err" id="issuesA" hidden><button class="iconbtn x" type="button" data-hide="issues" aria-label="Clear this message">✕</button><b>Skipped</b> (not added to the list):<ul id="issueListA"></ul></div>
+    <div class="note warn" id="notesA" hidden><button class="iconbtn x" type="button" data-hide="notes" aria-label="Clear this message">✕</button><b>Please check:</b><ul id="noteListA"></ul></div>
+    <div class="note warn" id="dupA" hidden>
+      <span id="dupText"></span>
+      <div class="dupbar"><button class="btn sm orange plain" id="dupStart" type="button"><span>Find them one by one</span></button></div>
+      <details id="dupMore"><summary>Show the duplicated items</summary><div class="duptable" id="dupTable"></div></details>
+    </div>
+
+    <div class="two" id="infoA" hidden>
+      <section class="card" id="batchCard">
+        <div class="head">
+          <div class="tile orange"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg></div>
+          <div><h2>Batches in this list</h2><p class="hint">Use the eye to show one batch only, and ✕ to take a batch out again.</p></div>
+        </div>
+        <div class="batchlist" id="batchList"></div>
+      </section>
+      <section class="card" id="cfgCard">
+        <div class="head">
+          <div class="tile blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
+          <div><h2>XML layouts found</h2><p class="hint">The machine types in your files. Every XML field goes on the “Detail Attribute Values” sheet.</p></div>
+        </div>
+        <div class="cfgs" id="cfgList"></div>
+      </section>
+    </div>
+
+    <section class="card" id="workA" hidden>
+      <div class="head">
+        <div class="tile orange"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+        <div><h2>Master Recipe List – key in the manual columns</h2>
+          <p class="hint">Type into the amber cells, paste a column from Excel, or fill the boxes below and press Apply. These three columns become the folder names when you convert back to XML. All other recipe values are on the “Detail Attribute Values” sheet.</p></div>
+      </div>
+      <div class="fill" id="fillBar">
+        <label class="field">Packaging Line<input class="input manual" id="fillLine" list="dl-line" placeholder="e.g. CD6"></label>
+        <label class="field">Recipe Category<input class="input manual" id="fillCategory" list="dl-category" placeholder="e.g. Bulk Pack"></label>
+        <label class="field">Product Family<input class="input manual" id="fillFamily" list="dl-family" placeholder="e.g. 3HZxx Magnus"></label>
+        <button class="btn orange" id="applyFill" type="button"><span>Apply to all rows</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></i></button>
+      </div>
+      <label class="toggle" id="blankToggle" style="margin-top:8px"><input type="checkbox" id="optBlank" checked><span class="sw"></span>Fill blank cells only (earlier batches stay as they are)</label>
+      <div class="bar" style="margin-top:14px">
+        <input class="input search" id="filterA" type="search" placeholder="Filter by name or any value…" aria-label="Filter rows">
+        <select class="input" id="batchSel" aria-label="Show batch"></select>
+        <span class="msg" id="shownA"></span>
+        <span class="spacer"></span>
+        <button class="btn danger" id="clearA" type="button"><span>Clear all</span><i class="ib"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></i></button>
+        <button class="btn" id="downloadA" type="button"><span>Download Excel</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></i></button>
+      </div>
+      <div class="dupnav" id="dupNav" hidden>
+        <b>Duplicated file names</b>
+        <button class="btn sm ghost plain" id="dupPrev" type="button"><span>◀ Previous</span></button>
+        <button class="btn sm orange plain" id="dupNext" type="button"><span>Next duplicate ▶</span></button>
+        <span id="dupPos" aria-live="polite"></span>
+        <span class="spacer"></span>
+        <button class="btn sm ghost plain" id="dupAll" type="button" disabled><span>Show all rows</span></button>
+      </div>
+      <div class="tablewrap" id="wrapA">
+        <table><thead id="headA"></thead><tbody id="bodyA"></tbody></table>
+        <div class="empty-state" id="noMatchA" hidden>No rows match the filter.</div>
+      </div>
+      <p class="foot">Every cell in the Excel file is saved as text, so ITF14 codes and part numbers keep their exact characters.</p>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PANEL B : EXCEL → XML
+       ========================================================= -->
+  <main id="panelB" class="grid" role="tabpanel" aria-labelledby="tabB" hidden>
+    <div class="top">
+      <section class="card">
+        <div class="head">
+          <div class="tile navy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+          <div><h2>Add the recipe Excel file</h2>
+            <p class="hint">Use an Excel file made with the “XML → Excel” tab. Edit values on the “Detail Attribute Values” sheet, not on the Master Recipe List. To create a new recipe, copy a row there and type a new file name.</p></div>
+        </div>
+        <div id="dropB" class="drop">
+          <div class="tile orange"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></div>
+          <div class="big">Drop the .xlsx file here</div>
+          <p class="hint" id="bookName">No workbook loaded yet.</p>
+          <div class="btnrow">
+            <button class="btn" id="pickBook" type="button"><span>Choose Excel file</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i></button>
+          </div>
+          <input type="file" id="bookInput" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </div>
+        <p class="msg" id="msgB" role="status" aria-live="polite" style="margin:10px 0 0"></p>
+      </section>
+
+      <div class="stats" style="--n:2" id="statsB">
+        <div class="stat orange"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><div><b id="nChanged">0</b><br><span>changed</span></div></div>
+        <div class="stat navy"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><b id="nNew">0</b><br><span>new recipes</span></div></div>
+        <div class="stat white"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div><div><b id="nSame">0</b><br><span>identical to original</span></div></div>
+        <div class="stat red"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5"/><path d="M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></div><div><b id="nErr">0</b><br><span>errors</span></div></div>
+      </div>
+    </div>
+
+    <div class="note err" id="problemsB" hidden></div>
+
+    <section class="card" id="workB" hidden>
+      <div class="head">
+        <div class="tile blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></div>
+        <div><h2>Check and download the XML files</h2>
+          <p class="hint">Unchanged recipes are written back byte-for-byte. For changed ones, only the edited values change, and the layout, attribute order, line endings and encoding stay the same. Click the eye to see exactly what changed.</p></div>
+      </div>
+      <div class="bar">
+        <label class="toggle" id="togFolders"><input type="checkbox" id="optFolders" checked><span class="sw"></span>Folders by Packaging Line / Category / Family</label>
+        <label class="toggle" id="togStamp"><input type="checkbox" id="optStamp"><span class="sw"></span>Set “last updated” to now on changed recipes</label>
+      </div>
+      <div class="bar" style="margin-top:14px">
+        <select class="input" id="filterB" aria-label="Show">
+          <option value="all">Show all</option>
+          <option value="cn">Changed &amp; new</option>
+          <option value="changed">Changed</option>
+          <option value="new">New</option>
+          <option value="identical">Identical</option>
+          <option value="problems">Warnings &amp; errors</option>
+        </select>
+        <button class="btn ghost plain" id="selShown" type="button">Select shown</button>
+        <button class="btn ghost plain" id="selNone" type="button">Select none</button>
+        <span class="msg" id="selInfo"></span>
+        <span class="spacer"></span>
+        <button class="btn orange" id="downloadB" type="button"><span>Download selected (.zip)</span><i class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></i></button>
+      </div>
+      <div class="tablewrap" id="wrapB">
+        <table>
+          <thead><tr><th class="x"><input type="checkbox" class="chk" id="chkAll" aria-label="Select all shown"></th><th>Status</th><th>Recipe file</th><th>Folder in ZIP</th><th>What changed / notes</th><th class="x">View</th><th class="x">Save</th></tr></thead>
+          <tbody id="bodyB"></tbody>
+        </table>
+        <div class="empty-state" id="noMatchB" hidden>Nothing to show for this filter.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PANEL G : GUIDE
+       ========================================================= -->
+  <main id="panelG" class="grid" role="tabpanel" aria-labelledby="tabG" hidden>
+    <section class="card">
+      <div class="head" style="margin-bottom:14px">
+        <div class="tile orange"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></div>
+        <div><h2>Take the guided tour</h2><p class="hint">The tour points at one button at a time and says what it does. If your list is empty, it shows sample recipes and removes them at the end.</p></div>
+      </div>
+      <div class="bar">
+        <button class="btn" data-tour="all" type="button"><span>Whole app</span><i class="ib"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></i></button>
+        <button class="btn blue" data-tour="A" type="button"><span>XML → Excel only</span><i class="ib"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></i></button>
+        <button class="btn blue" data-tour="B" type="button"><span>Excel → XML only</span><i class="ib"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></i></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">How the work flows</h2>
+      <div class="flow">
+        <div class="s"><i>1</i><b>Add a batch</b><span>Drop XML files or a folder. Repeat for each batch.</span></div>
+        <div class="s o"><i>2</i><b>Key in 3 columns</b><span>Packaging Line, Recipe Category, Product Family.</span></div>
+        <div class="s"><i>3</i><b>Download Excel</b><span>One combined file. Next time, press “Continue an Excel file” to add more.</span></div>
+        <div class="s b"><i>4</i><b>Edit in Excel</b><span>Change values on “Detail Attribute Values”, or add a row for a new recipe.</span></div>
+        <div class="s"><i>5</i><b>Convert to XML</b><span>Check the changes on the Excel → XML tab, then download the ZIP.</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">Screen map: XML → Excel</h2>
+      <div class="map">
+        <div class="wire" aria-hidden="true">
+          <div class="w n"><span class="dot">1</span>Tabs</div>
+          <div class="r" style="grid-template-columns:1.6fr 1fr"><div class="w tall"><span class="dot">2</span>Add recipes</div><div class="w tall o"><span class="dot">3</span>Counters</div></div>
+          <div class="r" style="grid-template-columns:1fr 1fr"><div class="w"><span class="dot">4</span>Batches</div><div class="w"><span class="dot">5</span>XML layouts</div></div>
+          <div class="w c"><span class="dot">6</span>Fill boxes and Apply</div>
+          <div class="r" style="grid-template-columns:1.4fr 1fr"><div class="w"><span class="dot">7</span>Filter</div><div class="w n"><span class="dot">8</span>Download Excel</div></div>
+          <div class="w tall"><span class="dot">9</span>Master Recipe List</div>
+        </div>
+        <ol class="legend">
+          <li><span class="dot">1</span><span><b>Tabs</b> – switch between the two converters and this guide.</span></li>
+          <li><span class="dot">2</span><span><b>Add recipes</b> – add XML files, a folder, or last time's Excel file.</span></li>
+          <li><span class="dot">3</span><span><b>Counters</b> – recipes, batches, rows still to key in, skipped files.</span></li>
+          <li><span class="dot">4</span><span><b>Batches</b> – what you added and when. Show or remove one batch.</span></li>
+          <li><span class="dot">5</span><span><b>XML layouts</b> – the machine types found in your files. They are shown by machine name: NESTA CEDELLA, NESTA DAMIEN1, NESTA DAMIEN3, ZIGGY BULK, ZIGGY HOST.</span></li>
+          <li><span class="dot">6</span><span><b>Fill boxes</b> – fill the three manual columns for many rows at once.</span></li>
+          <li><span class="dot">7</span><span><b>Filter</b> – find rows by name, by any recipe value, or by batch.</span></li>
+          <li><span class="dot">8</span><span><b>Download Excel</b> – save the combined file.</span></li>
+          <li><span class="dot">9</span><span><b>Master Recipe List</b> – amber cells are yours to type in.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">Screen map: Excel → XML</h2>
+      <div class="map">
+        <div class="wire" aria-hidden="true">
+          <div class="r" style="grid-template-columns:1.6fr 1fr"><div class="w tall"><span class="dot">1</span>Add the Excel file</div><div class="w tall o"><span class="dot">2</span>Counters</div></div>
+          <div class="w"><span class="dot">3</span>Options</div>
+          <div class="r" style="grid-template-columns:1.4fr 1fr"><div class="w"><span class="dot">4</span>Show and select</div><div class="w o"><span class="dot">5</span>Download ZIP</div></div>
+          <div class="w tall"><span class="dot">6</span>Results: what changed</div>
+        </div>
+        <ol class="legend">
+          <li><span class="dot">1</span><span><b>Add the Excel file</b> – the file made on the XML → Excel tab.</span></li>
+          <li><span class="dot">2</span><span><b>Counters</b> – changed, new, identical and error.</span></li>
+          <li><span class="dot">3</span><span><b>Options</b> – folders in the ZIP, and the “last updated” date.</span></li>
+          <li><span class="dot">4</span><span><b>Show and select</b> – pick which recipes go in the ZIP.</span></li>
+          <li><span class="dot">5</span><span><b>Download ZIP</b> – the working XML files.</span></li>
+          <li><span class="dot">6</span><span><b>Results</b> – old value → new value for every recipe.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">Every button on XML → Excel</h2><div class="bref" id="refA"></div>
+    </section>
+    <section class="card">
+      <h2 style="margin-bottom:12px">Every button on Excel → XML</h2><div class="bref" id="refB"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">What is inside the Excel file</h2>
+      <ol class="legend">
+        <li><span class="dot">1</span><span><b>Master Recipe List</b> – columns A to F only: No., the three manual columns, file name and assembly number. You can add your own columns after F, such as Remarks, and they are kept.</span></li>
+        <li><span class="dot">2</span><span><b>Detail Attribute Values</b> – every XML field of every recipe. Edit recipe values here. The “last updated” and DATA_SOURCE columns are hidden at the right end of the sheet, because nobody types them. Unhide them in Excel if you need them. A grey cell means that recipe's XML does not have that field. Keep the numbers in “No.”: they link each row to its XML, because the same file name can be used on two packaging lines. To rename a recipe file, type the new name on this sheet or on the Master Recipe List, and leave its No. as it is.</span></li>
+        <li><span class="dot">3</span><span><b>XML Source</b> (hidden) – the original files. Please do not delete or edit it, because the XML cannot be rebuilt without it.</span></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<!-- Question box (same file name, clear, remove batch, welcome) -->
+<div class="modal" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle"><div class="askbox"><h3 id="askTitle"></h3><div id="askBody"></div><div class="foot2" id="askBtns"></div></div></div>
+
+<!-- Guided tour -->
+<div id="tour" hidden><div id="tourHole"></div>
+  <div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" tabindex="-1">
+    <div class="part" id="tourPart"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
+    <div class="prog"><i id="tourBar"></i></div>
+    <div class="nav"><button class="btn danger plain" id="tourEnd" type="button">End tour</button><span class="spacer"></span>
+      <button class="btn ghost plain" id="tourBack" type="button">Back</button><button class="btn plain" id="tourNext" type="button">Next</button></div>
+  </div>
+</div>
+
+<!-- XML viewer -->
+<div class="modal" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="sheet">
+    <header><h3 id="vTitle"></h3><span class="badge" id="vBadge"></span>
+      <button class="iconbtn" id="vClose" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="tabs"><button type="button" id="vTabDiff" class="on">Changes</button><button type="button" id="vTabFull">Full XML</button></div>
+    <pre class="code" id="vCode"></pre>
+  </div>
+</div>
+
+<datalist id="dl-line"></datalist><datalist id="dl-category"></datalist><datalist id="dl-family"></datalist>
+
+<script>
+'use strict';
+/* =====================================================================
+   0) SMALL HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const ICON = {
+  eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  file: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  grid: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>',
+  layers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
+};
+
+
+/* =====================================================================
+   1) TEXT ENCODING – read the bytes in the file's own encoding and
+      write them back the same way (BOM, UTF-16, Windows-1252 kept).
+   ===================================================================== */
+function decodeBytes(buf) {
+  const td = (label, b) => new TextDecoder(label).decode(b);
+  if (buf[0] === 0xFF && buf[1] === 0xFE) return { text: td('utf-16le', buf.subarray(2)), enc: { name: 'utf-16le', bom: true } };
+  if (buf[0] === 0xFE && buf[1] === 0xFF) return { text: td('utf-16be', buf.subarray(2)), enc: { name: 'utf-16be', bom: true } };
+  if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) return { text: td('utf-8', buf.subarray(3)), enc: { name: 'utf-8', bom: true } };
+  if (buf[0] === 0x3C && buf[1] === 0x00) return { text: td('utf-16le', buf), enc: { name: 'utf-16le', bom: false } };
+  if (buf[0] === 0x00 && buf[1] === 0x3C) return { text: td('utf-16be', buf), enc: { name: 'utf-16be', bom: false } };
+  const head = td('windows-1252', buf.subarray(0, 300));
+  const m = head.match(/<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9._\-]+)["']/i);
+  const declared = m ? m[1].toLowerCase() : 'utf-8';
+  if (!/^utf-?8$/.test(declared)) {
+    if (/^(iso-8859-1|latin-?1|windows-1252|cp1252|us-ascii|ascii)$/.test(declared))
+      return { text: td('windows-1252', buf), enc: { name: 'windows-1252', bom: false } };
+    try {   // windows-1251, iso-8859-2 … can be written back; Shift-JIS, GBK … cannot (see buildOne)
+      const text = td(declared, buf), table = singleByteTable(declared);
+      return { text, enc: table ? { name: declared, bom: false, table } : { name: declared, bom: false, cannotWrite: true } };
+    } catch (e) { /* unknown name: fall through */ }
+  }
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(buf), enc: { name: 'utf-8', bom: false } }; }
+  catch (e) { return { text: td('windows-1252', buf), enc: { name: 'windows-1252', bom: false } }; }   // old "ANSI" files
+}
+
+// char -> byte for a one-byte code page, worked out from the browser's own decoder; null for multi-byte encodings
+const byteTables = new Map();
+function singleByteTable(label) {
+  if (byteTables.has(label)) return byteTables.get(label);
+  let table = null;
+  try {
+    const dec = new TextDecoder(label), map = new Map();
+    for (let b = 0x80; b < 0x100; b++) { const ch = dec.decode(new Uint8Array([b])); if (ch.length === 1 && ch !== '\uFFFD') map.set(ch, b); }
+    if (map.size >= 80) table = map;   // multi-byte encodings give far fewer single characters
+  } catch (e) { /* not a known encoding */ }
+  byteTables.set(label, table); return table;
+}
+const CP1252 = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+function encodeText(text, enc) {
+  if (enc.name === 'utf-16le' || enc.name === 'utf-16be') {
+    const le = enc.name === 'utf-16le', out = new Uint8Array((enc.bom ? 2 : 0) + text.length * 2);
+    let p = 0;
+    if (enc.bom) { out[p++] = le ? 0xFF : 0xFE; out[p++] = le ? 0xFE : 0xFF; }
+    for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if (le) { out[p++] = c & 255; out[p++] = c >> 8; } else { out[p++] = c >> 8; out[p++] = c & 255; } }
+    return out;
+  }
+  if (enc.table || enc.name === 'windows-1252') {
+    const bytes = [];
+    for (const ch of text) {
+      const c = ch.codePointAt(0);
+      const b = enc.table ? (c < 0x80 ? c : enc.table.get(ch)) : (c <= 0xFF ? c : CP1252[c]);
+      if (b !== undefined) bytes.push(b);
+      else for (const d of `&#${c};`) bytes.push(d.charCodeAt(0));   // not in the code page: XML character reference
+    }
+    return new Uint8Array(bytes);
+  }
+  const body = new TextEncoder().encode(text);           // UTF-8 (also the fallback)
+  if (!enc.bom) return body;
+  const out = new Uint8Array(body.length + 3); out.set([0xEF, 0xBB, 0xBF]); out.set(body, 3);
+  return out;
+}
+
+function bytesToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToBytes(b64) { const s = atob(String(b64).replace(/\s+/g, '')); const u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; }
+
+
+/* =====================================================================
+   2) EXACT XML TREE
+      A tiny parser that remembers the original text of every tag,
+      space and line break. Writing the tree back gives the identical
+      file; only values we change are re-written.
+   ===================================================================== */
+const ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+function decodeEntities(s) {
+  if (s.indexOf('&') < 0) return s;
+  return s.replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z]+);/g, (m, e) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENT[e] != null ? ENT[e] : m));
+}
+const XML_BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const escText = s => String(s).replace(XML_BAD, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escAttr = (s, q) => escText(s).replace(q === '"' ? /"/g : /'/g, q === '"' ? '&quot;' : '&apos;');
+
+function parseStartTag(raw) {
+  const m = /^<([^\s\/>]+)/.exec(raw);
+  const name = m[1];
+  const body = raw.slice(m[0].length);
+  const tail = /\s*\/?>$/.exec(body)[0];
+  const attrText = body.slice(0, body.length - tail.length);
+  const attrs = [];
+  const re = /(\s+)([^\s=]+)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/y;
+  let pos = 0, ok = true;
+  while (pos < attrText.length) {
+    re.lastIndex = pos;
+    const a = re.exec(attrText);
+    if (!a) { ok = false; break; }
+    const dq = a[4] !== undefined, rawVal = dq ? a[4] : a[5];
+    attrs.push({ pre: a[1], name: a[2], eq: a[3], quote: dq ? '"' : "'", raw: rawVal, value: decodeEntities(rawVal) });
+    pos = re.lastIndex;
+  }
+  return { type: 'el', name, attrs, attrsOk: ok, tail, selfClose: tail.includes('/'), rawStart: raw, dirty: false, children: [], rawEnd: '' };
+}
+
+function parseRaw(text) {
+  const doc = { type: 'doc', children: [] }, stack = [doc], n = text.length;
+  const top = () => stack[stack.length - 1];
+  const fail = msg => { throw new Error(msg); };
+  let i = 0;
+  while (i < n) {
+    const lt = text.indexOf('<', i);
+    if (lt !== i) { const end = lt < 0 ? n : lt; top().children.push({ type: 'text', raw: text.slice(i, end) }); i = end; continue; }
+    let j;
+    if (text.startsWith('<!--', i)) { j = text.indexOf('-->', i + 4); if (j < 0) fail('Unclosed comment'); j += 3; top().children.push({ type: 'other', raw: text.slice(i, j) }); }
+    else if (text.startsWith('<![CDATA[', i)) { j = text.indexOf(']]>', i + 9); if (j < 0) fail('Unclosed CDATA'); j += 3; top().children.push({ type: 'cdata', raw: text.slice(i, j) }); }
+    else if (text.startsWith('<?', i)) { j = text.indexOf('?>', i + 2); if (j < 0) fail('Unclosed <? ?>'); j += 2; top().children.push({ type: 'other', raw: text.slice(i, j) }); }
+    else if (text.startsWith('<!', i)) {
+      j = i + 2; let depth = 0;
+      while (j < n && !(text[j] === '>' && depth === 0)) { if (text[j] === '[') depth++; else if (text[j] === ']') depth--; j++; }
+      j++; top().children.push({ type: 'other', raw: text.slice(i, j) });
+    }
+    else if (text[i + 1] === '/') {
+      j = text.indexOf('>', i); if (j < 0) fail('Broken end tag'); j++;
+      const el = stack.pop(); if (!el || el.type !== 'el') fail('Unexpected end tag');
+      el.rawEnd = text.slice(i, j);
+    } else {
+      j = i + 1; let q = '';
+      while (j < n) { const c = text[j]; if (q) { if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '>') break; j++; }
+      if (j >= n) fail('Broken start tag'); j++;
+      const el = parseStartTag(text.slice(i, j));
+      top().children.push(el);
+      if (!el.selfClose) stack.push(el);
+    }
+    i = j;
+  }
+  if (stack.length !== 1) fail('Unclosed element <' + top().name + '>');
+  const root = doc.children.find(c => c.type === 'el');
+  if (!root) fail('No root element');
+  return { doc, root };
+}
+
+function serialize(node) {
+  if (node.type === 'doc') return node.children.map(serialize).join('');
+  if (node.type !== 'el') return node.raw;
+  const start = node.dirty
+    ? '<' + node.name + node.attrs.map(a => a.pre + a.name + a.eq + a.quote + a.raw + a.quote).join('') + node.tail
+    : node.rawStart;
+  return node.selfClose ? start : start + node.children.map(serialize).join('') + node.rawEnd;
+}
+
+// Tree helpers
+const kids = el => el.children.filter(c => c.type === 'el');
+const isLeaf = el => !el.children.some(c => c.type === 'el');
+const up = name => (name.includes(':') ? name.slice(name.indexOf(':') + 1) : name).toUpperCase();
+function textOf(el) {
+  let s = '';
+  for (const c of el.children) { if (c.type === 'text') s += decodeEntities(c.raw); else if (c.type === 'cdata') s += c.raw.slice(9, -3); }
+  return s;
+}
+function setText(el, v) {
+  if (el.selfClose) { el.selfClose = false; el.tail = '>'; el.dirty = true; el.rawEnd = `</${el.name}>`; }
+  el.children = v === '' ? [] : [{ type: 'text', raw: escText(v) }];
+}
+const attrNode = (el, name) => el.attrs.find(a => a.name === name);
+function setAttr(el, name, v) {
+  if (!el.attrsOk) throw new Error(`Cannot edit the attributes of <${el.name}>`);
+  const a = attrNode(el, name);
+  if (a) { a.raw = escAttr(v, a.quote); a.value = v; }
+  else el.attrs.push({ pre: ' ', name, eq: '=', quote: '"', raw: escAttr(v, '"'), value: v });
+  el.dirty = true;
+}
+function insertAfter(parent, anchor, node) {
+  const i = parent.children.indexOf(anchor);
+  const prev = parent.children[i - 1];
+  const indent = prev && prev.type === 'text' && /^\s*$/.test(prev.raw) ? prev.raw : '';
+  parent.children.splice(i + 1, 0, ...(indent ? [{ type: 'text', raw: indent }] : []), node);
+}
+
+
+/* =====================================================================
+   3) FIELD MODEL – works on any XML layout.
+      Every value becomes a "field" with a readable key, for example:
+        ASSEMBLY_NUMBER                      (element under the root)
+        COMPONENT @PROCESS_STEP              (attribute)
+        DATA_SOURCE @Currently_Selected
+        PRODUCT NUMBER   /  PRODUCT NUMBER [1]   (<UNITS UNITS_NAME INDEX>)
+        BUNDLE PICA  /  PEN/INK PICA  /  BULK PICA     (several components, see SHORT COLUMN NAMES below)
+      The same rules turn a key back into its place in the XML.
+   ===================================================================== */
+const NAME_ATTRS     = ['UNITS_NAME', 'UNITS', 'NAME', 'PARAMETER', 'PARAM', 'KEY', 'ID'];  // names an item
+const SUBINDEX_ATTRS = ['INDEX'];                                    // 2nd, 3rd … value of the same item
+const ORDER_ATTRS    = ['SEQUENCE_NUMBER', 'SEQUENCE', 'SEQ', 'ORDER'];   // position only
+const VALUE_LEAVES   = ['DATA', 'VALUE'];                            // the item's value
+const META_LEAVES    = ['CREATION_DATE', 'CREATION_TIME', 'CREATED']; // kept, not shown as columns
+const SCOPE_ID_ATTRS = ['PROCESS_STEP', 'COMPONENT_CLASS', 'NAME', 'TYPE', 'CLASS', 'ID'];  // names a component
+
+const findAttr = (el, list) => { for (const n of list) { const a = el.attrs.find(x => up(x.name) === n); if (a) return a; } return null; };
+function scopeLabel(el) { const a = findAttr(el, SCOPE_ID_ATTRS) || el.attrs[0]; return a && a.value.trim() ? a.value.trim() : el.name; }
+function isItem(el) {
+  const k = kids(el);
+  return k.length > 0 && k.every(isLeaf) && (!!findAttr(el, NAME_ATTRS) || k.some(c => VALUE_LEAVES.includes(up(c.name))));
+}
+function itemName(el) { const a = findAttr(el, NAME_ATTRS); return a && a.value.trim() ? a.value : el.name; }
+function itemLabel(el) {
+  let label = itemName(el);
+  const ix = findAttr(el, SUBINDEX_ATTRS);
+  if (ix && ix.value.trim() !== '' && ix.value.trim() !== '0') label += ` [${ix.value.trim()}]`;
+  return label;
+}
+
+function describeRecipe(root) {
+  const fields = [], comps = [], items = [], used = new Map(), taken = new Set();
+  const add = (rawKey, f) => {
+    const base = rawKey.replace(/\s+/g, ' ').trim();   // Excel headers are matched without extra spaces
+    let n = (used.get(base) || 0) + 1, key = n > 1 ? `${base} (${n})` : base;   // 2nd, 3rd … field of the same name: "X (2)", "X (3)"
+    while (taken.has(key)) key = `${base} (${++n})`;   // a field can itself be named "X (2)": two fields never share a column
+    used.set(base, n); taken.add(key); f.key = key; f.base = base; fields.push(f); return f;
+  };
+
+  function leaf(el, pre, comp, parentItem) {
+    for (const a of el.attrs) add(`${pre}${el.name} @${a.name}`, { kind: 'attr', el, attr: a.name, comp, parentItem });
+    if (!el.attrs.length || !el.selfClose) add(pre + el.name, { kind: 'text', el, comp, parentItem });
+  }
+  function walk(scope, pre, comp, depth) {
+    if (depth > 0) for (const a of scope.attrs) add(`${pre}${scope.name} @${a.name}`, { kind: 'attr', el: scope, attr: a.name, comp });
+    const children = kids(scope);
+    const multi = children.filter(c => !isLeaf(c) && !isItem(c)).length > 1;
+    const seen = new Map();
+    for (const ch of children) {
+      if (isLeaf(ch)) { leaf(ch, pre, comp); continue; }
+      if (isItem(ch)) {
+        const label = itemLabel(ch), leaves = kids(ch);
+        const nonMeta = leaves.filter(l => !META_LEAVES.includes(up(l.name)));
+        const valueEl = leaves.find(l => VALUE_LEAVES.includes(up(l.name))) || (nonMeta.length === 1 ? nonMeta[0] : null);
+        const info = { el: ch, scope, comp, label, name: itemName(ch) };
+        items.push(info);
+        if (valueEl) add(pre + label, { kind: 'text', el: valueEl, comp, item: info });
+        for (const a of ch.attrs) {
+          const U = up(a.name);
+          if (!NAME_ATTRS.includes(U) && !SUBINDEX_ATTRS.includes(U) && !ORDER_ATTRS.includes(U))
+            add(`${pre}${label} @${a.name}`, { kind: 'attr', el: ch, attr: a.name, comp, item: info });
+        }
+        for (const l of leaves) if (l !== valueEl && !META_LEAVES.includes(up(l.name))) leaf(l, `${pre}${label} › `, comp, info);
+        continue;
+      }
+      let label = scopeLabel(ch);
+      const k = label.toUpperCase(), c = (seen.get(k) || 0) + 1; seen.set(k, c);
+      if (c > 1) label += ` (${c})`;
+      if (depth === 0) { comps.push({ el: ch, label }); walk(ch, multi ? label + ' › ' : '', label, 1); }
+      else walk(ch, `${pre}${label} › `, comp, depth + 1);
+    }
+  }
+  walk(root, '', null, 0);
+  for (const f of fields) { f.long = f.key; f.longBase = f.base; }   // the column name that older versions of this app wrote
+  if (comps.length > 1) shortKeys(fields);
+  return { root, fields, comps, items, multi: comps.length > 1 };
+}
+
+// SHORT COLUMN NAMES for recipes with several components (Ziggy Bulk, Ziggy Host).
+// Before, every column carried its component: "PRIMARY ASSEMBLY (BULK) › DATA_SOURCE @Currently_Selected".
+//   1. A name that is used in one component only stands alone:            BUNDLE PICA, L1 PART NUMBER, QTY
+//   2. A name that is used in two components gets the component in front: PEN/INK PICA, BULK PICA
+//   3. COMPONENT @COMPONENT_CLASS is written COMPONENT_CLASS, and DATA_SOURCE @Currently_Selected is written DATA_SOURCE.
+// Left: the component name in the XML. Right: the short name to put in front. A component that is not listed keeps its own name.
+const COMPONENT_SHORT = [
+  ['PRIMARY ASSEMBLY (BULK)', 'BULK'],
+  ['ON-PRIMARY MATERIAL',     'MATERIAL'],
+];
+function shortKeys(fields) {
+  const clean = t => t.replace(/\s+/g, ' ').trim();
+  const shortOf = label => { const hit = COMPONENT_SHORT.find(x => layoutKey(x[0]) === layoutKey(label)); return hit ? hit[1] : clean(label); };
+  const names = fields.map(f => {
+    if (!f.comp) return f.base;
+    const pre = clean(f.comp) + ' › '; let name = f.base.startsWith(pre) ? f.base.slice(pre.length) : f.base;
+    const m = f.kind === 'attr' && !f.item && !f.parentItem && !name.includes(' › ') ? /^(.+) @(.+)$/.exec(name) : null;
+    if (m) {
+      if (!isLeaf(f.el) || up(m[2]).includes(up(m[1]))) name = m[2];            // COMPONENT @COMPONENT_CLASS -> COMPONENT_CLASS
+      else if (f.el.attrs.length === 1 && f.el.selfClose) name = m[1];          // DATA_SOURCE @Currently_Selected -> DATA_SOURCE
+    }
+    return name;
+  });
+  const where = new Map();   // name -> the components that use it
+  names.forEach((n, i) => { const k = layoutKey(n); if (!where.has(k)) where.set(k, new Set()); where.get(k).add(fields[i].comp || ''); });
+  const used = new Map(), taken = new Set();
+  fields.forEach((f, i) => {
+    const base = f.comp && where.get(layoutKey(names[i])).size > 1 ? `${shortOf(f.comp)} ${names[i]}` : names[i];
+    let n = (used.get(base) || 0) + 1, key = n > 1 ? `${base} (${n})` : base;
+    while (taken.has(key)) key = `${base} (${++n})`;
+    used.set(base, n); taken.add(key); f.key = key; f.base = base;
+  });
+}
+const getVal = f => f.kind === 'attr' ? ((attrNode(f.el, f.attr) || {}).value || '') : textOf(f.el);
+// HOUSEKEEPING COLUMNS: every recipe has them and nobody types them – the "last updated" date of a component
+// and its DATA_SOURCE (Currently_Selected = STATIC). On the "Detail Attribute Values" sheet they go to the right
+// end and are hidden, so the table shows the recipe values only. Unhide the columns in Excel to see or change them.
+const isHousekeeping = f => !f.item && !f.parentItem && (f.kind === 'text' ? /^LAST_UPDATED/.test(up(f.el.name)) : up(f.el.name) === 'DATA_SOURCE');
+const fieldCell = f => [f.key, shownValue(getVal(f)), isHousekeeping(f)];   // [column name, value, hidden column?]
+function setVal(f, v) { if (f.kind === 'attr') setAttr(f.el, f.attr, v); else setText(f.el, v); }
+// PLAIN MACHINE NAMES for the "XML Layout" column and the app.
+// Each line is a rule. The first rule that fits a recipe gives its name, so special machines come first.
+//   name     : the name to show
+//   machine  : the component name(s) in the XML, joined by " + ". Capital or small letters do not matter (NESTA = Nesta).
+//   hasField : (optional) the recipe must have an attribute with exactly this name
+//   fields   : (optional) the recipe must have exactly this many fields
+// To name another machine, add a line.
+const LAYOUT_NAMES = [
+  { name: 'NESTA DAMIEN1', machine: 'NESTA', hasField: '7D FIELD' },
+  { name: 'NESTA DAMIEN3', machine: 'NESTA', hasField: 'INFEED PART NUMBER' },   // without a number; Damien 1 has "INFEED PART NUMBER 1" to "4", Cedella has none
+  { name: 'NESTA CEDELLA', machine: 'NESTA' },                                   // every other NESTA / Nesta
+  { name: 'ZIGGY BULK',    machine: 'PEN/INK + PRIMARY ASSEMBLY (BULK)' },
+  { name: 'ZIGGY HOST',    machine: 'PRIMARY ASSEMBLY (BULK) + ON-PRIMARY MATERIAL' },
+];
+const layoutKey = s => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
+const plainNames = new Set(LAYOUT_NAMES.map(r => layoutKey(r.name))), longNames = [...new Set(LAYOUT_NAMES.map(r => layoutKey(r.machine)))];
+function plainNameOf(tech, fields) {
+  const t = layoutKey(tech);
+  for (const r of LAYOUT_NAMES) {
+    if (layoutKey(r.machine) !== t) continue;
+    if (r.fields !== undefined && r.fields !== fields.length) continue;
+    if (r.hasField) { const want = layoutKey(r.hasField); if (!fields.some(f => layoutKey(f.base) === want || (f.item && !f.parentItem && layoutKey(f.item.name) === want))) continue; }
+    return r.name;
+  }
+  return '';
+}
+// true for a name as older versions of this app wrote it, e.g. "NESTA (34 fields, type 2)" or "PEN/INK + PRIMARY ASSEMBLY (BULK) (13 fields)"
+const isLongName = label => { const l = layoutKey(label); return longNames.some(k => l === k || l.startsWith(k + ' (')); };
+// every way a layout may be typed in the "XML Layout" column: [today's name, the long name, each with the field count]
+const layoutSpellings = lay => { const many = ` (${lay.n} field${lay.n === 1 ? '' : 's'})`; return [lay.base, lay.tech, lay.base + many, lay.tech + many].map(layoutKey); };
+
+function layoutOf(desc) {   // recipes with the same fields share a layout; the name alone is not enough
+  const tech = desc.comps.length ? desc.comps.map(c => c.label).join(' + ') : desc.root.name, keys = desc.fields.map(f => f.key);
+  const base = plainNameOf(tech, desc.fields) || tech;   // NESTA DAMIEN1 instead of NESTA, ZIGGY BULK instead of PEN/INK + PRIMARY ASSEMBLY (BULK)
+  const fam = [desc.root.name, tech.toUpperCase(), [...new Set(desc.items.map(i => i.el.name))].join(',')].join('|');   // same machine name and same kind of items
+  return { base, tech, n: keys.length, fam, sig: [fam, ...keys.slice().sort()].join('|') };
+}
+// readable names, e.g. "ERNESTA (35 fields)" or "ZIGGY BULK"; list = rows or layouts with cfgSig, cfgBase, cfgN
+function layoutNames(list) {
+  const out = new Map(), taken = new Set(), kinds = new Map();
+  for (const l of list) { if (!kinds.has(l.cfgBase)) kinds.set(l.cfgBase, new Set()); kinds.get(l.cfgBase).add(l.cfgSig); }
+  for (const l of list) {
+    if (out.has(l.cfgSig)) continue;
+    const many = `${l.cfgN} field${l.cfgN === 1 ? '' : 's'}`;
+    // a plain machine name stands alone; the field count is added only when two different structures share the name
+    let name = plainNames.has(layoutKey(l.cfgBase)) && kinds.get(l.cfgBase).size === 1 ? l.cfgBase : `${l.cfgBase} (${many})`, i = 2;
+    while (taken.has(name.toLowerCase())) name = `${l.cfgBase} (${many}, type ${i++})`;
+    taken.add(name.toLowerCase()); out.set(l.cfgSig, name);
+  }
+  return out;
+}
+const shownValue = v => (v.trim() ? v : '');            // many files write "blank" as a line break and spaces
+const oneBreak = v => v.replace(/\r\n?/g, '\n');         // Excel may change the kind of line break
+// Some recipes carry a signature comment ([SCS] … HashedCode … LockCode …)
+const signatures = tree => tree.doc.children.filter(c => c.type === 'other' && c.raw.startsWith('<!--') && /\b(HashedCode|LockCode)\s*=/.test(c.raw));
+
+/* =====================================================================
+   4) MASTER RECIPE LIST – columns A to F only (COLUMNS below). The other
+      entries of SUMMARY are kept to read Excel files made by older
+      versions of this app; they are not written any more.
+   ===================================================================== */
+const MULTI_SEP = ' | ';
+const SHEET_NAME = 'Master Recipe List';
+const SOURCE_SHEET = 'XML Source';
+const FOLDER_REF = 'Folder (reference)';   // on the detail sheet, to tell equal file names apart
+const DETAIL_SHEET = 'Detail Attribute Values', LAYOUT_COL = 'XML Layout';
+const SUMMARY = [   // A–F are on the master sheet; the rest is only used to read files from older versions
+  { key: 'no',             header: 'No.',                   width: 8  },
+  { key: 'line',           header: 'Packaging Line',        width: 15, manual: true },
+  { key: 'category',       header: 'Recipe Category',       width: 30, manual: true },
+  { key: 'family',         header: 'Product Family',        width: 28, manual: true },
+  { key: 'fileName',       header: 'Recipe File Name',      width: 42 },
+  { key: 'assembly',       header: 'Assembly Number',       width: 22 },
+  { key: 'processSteps',   header: 'Process Step(s)',       width: 18 },
+  { key: 'productNumber',  header: 'Product Number(s)',     width: 24, units: ['PRODUCT NUMBER'] },
+  { key: 'incomingNumber', header: 'Incoming Number(s)',    width: 24, units: ['INCOMING NUMBER'] },
+  { key: 'cartonId',       header: 'Carton ID(s)',          width: 22, units: ['CARTON ID'] },
+  { key: 'cartonPart',     header: 'Carton Part Number(s)', width: 24, units: ['CARTON PART NUMBER'] },
+  { key: 'insertPart',     header: 'Insert Part Number(s)', width: 22, units: ['INSERT PART NUMBER'] },
+  { key: 'oneupQty',       header: 'One-up Qty',            width: 14, units: ['ONEUP QTY'] },
+  { key: 'mscQty',         header: 'MSC Qty',               width: 12, units: ['MSC QTY'] },
+  { key: 'oneupTarget',    header: 'One-up Target Weight',  width: 20, units: ['ONEUP TARGET WEIGHT'] },
+  { key: 'oneupHi',        header: 'One-up Check Weigh HI', width: 18, units: ['ONEUP CHECK WEIGHT HI'] },
+  { key: 'oneupLo',        header: 'One-up Check Weigh LO', width: 18, units: ['ONEUP CHECK WEIGHT LO'] },
+  { key: 'mscTarget',      header: 'MSC Target Weight',     width: 20, units: ['MSC TARGET WEIGHT'] },
+  { key: 'mscHi',          header: 'MSC Check Weigh HI',    width: 18, units: ['MSC CHECK WEIGHT HI'] },
+  { key: 'mscLo',          header: 'MSC Check Weigh LO',    width: 18, units: ['MSC CHECK WEIGHT LO'] },
+  { key: 'btPart',         header: 'BT Part Number',        width: 20, units: ['BT PART NUMBER'] },
+  { key: 'btQty',          header: 'BT Qty',                width: 12, units: ['BT QTY'] },
+  { key: 'itf14',          header: 'ITF14',                 width: 18, units: ['ITF14'] },
+  { key: 'productCode',    header: 'Product Code',          width: 16, units: ['PRODUCT CODE'] },
+  { key: 'bundleMode',     header: 'Bundle Mode',           width: 14, units: ['BUNDLE MODE'] },
+  { key: 'bundleQty',      header: 'Bundle Qty',            width: 14, units: ['BUNDLE QTY'] },
+  { key: 'fileCreated',    header: 'File Created Date',     width: 22 },
+  { key: 'lastUpdated',    header: 'Last Updated',          width: 24 },
+];
+const COLUMNS = SUMMARY.filter(c => ['no', 'line', 'category', 'family', 'fileName', 'assembly'].includes(c.key));
+const MANUAL_KEYS = COLUMNS.filter(c => c.manual).map(c => c.key);
+function normUnitName(name) {   // "ONEUP CHECK WEIGH HI" = "ONEUP CHECK WEIGHT HI", "One-up" = "ONEUP"
+  return String(name || '').toUpperCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/\bONE UP\b/g, 'ONEUP').replace(/\bWEIGHT\b/g, 'WEIGH').replace(/\bQUANTITY\b/g, 'QTY').replace(/\bITF 14\b/g, 'ITF14');
+}
+const UNIT_TO_KEY = new Map();
+SUMMARY.forEach(c => (c.units || []).forEach(u => UNIT_TO_KEY.set(normUnitName(u), c.key)));
+
+function summarize(desc) {
+  const s = {};
+  SUMMARY.forEach(c => { if (!c.manual && c.key !== 'no' && c.key !== 'fileName') s[c.key] = ''; });
+  const uniq = arr => [...new Set(arr.map(v => String(v).trim()).filter(Boolean))].join(MULTI_SEP);
+  const rootLeaf = name => { const f = desc.fields.find(f => f.kind === 'text' && !f.comp && !f.item && !f.parentItem && up(f.el.name) === name); return f ? getVal(f).trim() : ''; };
+  s.assembly = rootLeaf('ASSEMBLY_NUMBER');
+  s.fileCreated = rootLeaf('FILE_CREATED_DATE');
+  s.processSteps = uniq(desc.comps.map(c => (findAttr(c.el, SCOPE_ID_ATTRS) || {}).value || ''));
+  s.lastUpdated = uniq(desc.fields.filter(f => f.kind === 'text' && !f.item && !f.parentItem && /^LAST_UPDATED/.test(up(f.el.name))).map(getVal));
+  const bucket = {};
+  for (const f of desc.fields) {
+    if (f.kind !== 'text' || !f.item || f.parentItem) continue;
+    const key = UNIT_TO_KEY.get(normUnitName(f.item.name));
+    if (key) (bucket[key] = bucket[key] || []).push(getVal(f));
+  }
+  Object.keys(bucket).forEach(k => { s[k] = uniq(bucket[k]); });
+  return s;
+}
+
+
+/* =====================================================================
+   5) DATES – new timestamps are written in the same style the file
+      already uses (dd/MM/yyyy, M/d/yyyy h:mm:ss AM, ISO 2026-…Z).
+   ===================================================================== */
+const RE_DMY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/;
+const RE_MON = /^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/;   // 17-Sep-25 9:35:01 AM
+const RE_ISO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/;
+const isTimestamp = v => { const t = String(v).trim(); return RE_DMY.test(t) || RE_ISO.test(t) || RE_MON.test(t); };
+function dateHints(root) {
+  const out = [];
+  (function walk(el) { for (const c of kids(el)) { if (isLeaf(c)) { const t = textOf(c).trim(); if (isTimestamp(t)) out.push(t); } else walk(c); } })(root);
+  return out;
+}
+function inferDmyStyle(cands) {
+  const P = cands.map(s => RE_DMY.exec(s));
+  const st = { ampm: !!P[0][7], secs: P[0][6] !== undefined, dayFirst: null, padDM: null, padH: null };
+  for (const m of P) {
+    if (!!m[7] !== st.ampm) continue;
+    if (st.dayFirst === null) { if (+m[1] > 12) st.dayFirst = true; else if (+m[2] > 12) st.dayFirst = false; }
+    if (st.padDM === null) { if (m[1].length === 1 || m[2].length === 1) st.padDM = false; else if (m[1][0] === '0' || m[2][0] === '0') st.padDM = true; }
+    if (st.padH === null) { if (m[4].length === 1) st.padH = false; else if (m[4][0] === '0') st.padH = true; }
+  }
+  if (st.dayFirst === null) st.dayFirst = true;      // Singapore default
+  if (st.padDM === null) st.padDM = !st.ampm;
+  if (st.padH === null) st.padH = !st.ampm;
+  return st;
+}
+function formatLike(sample, d, hints = [], wall = false) {
+  const p2 = n => String(n).padStart(2, '0');
+  const cands = [sample, ...hints].map(x => String(x || '').trim()).filter(Boolean);
+  const ref = cands.find(x => RE_ISO.test(x) || RE_DMY.test(x) || RE_MON.test(x));
+  if (ref && RE_MON.test(ref)) {
+    const m = RE_MON.exec(ref), all = cands.map(x => RE_MON.exec(x)).filter(Boolean), short = i => all.some(a => a[i].length === 1), zero = i => all.some(a => a[i][0] === '0');
+    let h = d.getHours(), ap = ''; if (m[7]) { ap = h < 12 ? ' AM' : ' PM'; h = h % 12 || 12; }
+    const padH = zero(4) || (!m[7] && !short(4)), y = String(d.getFullYear());
+    return `${short(1) ? d.getDate() : p2(d.getDate())}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}-${m[3].length === 2 ? y.slice(2) : y} ${padH ? p2(h) : h}:${p2(d.getMinutes())}${m[6] !== undefined ? ':' + p2(d.getSeconds()) : ''}${ap}`;
+  }
+  if (ref && RE_ISO.test(ref)) {
+    const suf = RE_ISO.exec(ref)[8] || '';
+    if (suf === 'Z' && !wall) return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}T${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}Z`;
+    let tz = suf === 'Z' ? 'Z' : '';
+    if (suf && suf !== 'Z') { const o = -d.getTimezoneOffset(); tz = `${o < 0 ? '-' : '+'}${p2(Math.floor(Math.abs(o) / 60))}${suf.includes(':') ? ':' : ''}${p2(Math.abs(o) % 60)}`; }
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}${tz}`;
+  }
+  const st = ref ? inferDmyStyle(cands.filter(x => RE_DMY.test(x))) : { ampm: false, secs: true, dayFirst: true, padDM: true, padH: true };
+  const dd = st.padDM ? p2(d.getDate()) : String(d.getDate()), mm = st.padDM ? p2(d.getMonth() + 1) : String(d.getMonth() + 1);
+  let h = d.getHours(), suffix = '';
+  if (st.ampm) { suffix = h < 12 ? ' AM' : ' PM'; h = h % 12 || 12; }
+  return `${st.dayFirst ? dd : mm}/${st.dayFirst ? mm : dd}/${d.getFullYear()} ${st.padH ? p2(h) : h}:${p2(d.getMinutes())}${st.secs ? ':' + p2(d.getSeconds()) : ''}${suffix}`;
+}
+function serialToDate(x) {   // Excel date number -> same wall-clock time as a local Date
+  const u = new Date(Math.round((x - 25569) * 86400000));
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
+}
+
+
+/* =====================================================================
+   6) PANEL A – XML → EXCEL, built up batch by batch
+      Every time files are added they become one "batch" at the end of
+      the same list. An Excel file made earlier can be opened as a batch
+      too, so the list can be continued on another day.
+   ===================================================================== */
+let rowsA = [], idMapA = new Map(), nextId = 1, unsaved = false;
+let batches = [], nextBatch = 1;     // { id, kind:'xml'|'excel', label, time, added, replaced }
+let extraCols = [];                  // extra columns the user added to the master sheet in Excel
+let issuesA = new Map();             // file -> why it was skipped
+let notesA = [];                     // things to check, mostly from a continued Excel file
+const sayA = t => { $('msgA').textContent = t; };
+const low = s => String(s == null ? '' : s).trim().toLowerCase();
+const folderText = r => MANUAL_KEYS.map(k => String(r[k] || '').trim()).filter(Boolean).join(' / ');
+const manualBlank = r => MANUAL_KEYS.some(k => !String(r[k] || '').trim());
+const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+
+function parseRecipeFile(bytes) {
+  const { text } = decodeBytes(bytes);
+  // 1) the browser's XML parser checks the file is valid XML (gives line/column on errors)
+  const check = new DOMParser().parseFromString(text.replace(/^\uFEFF?\s*<\?xml[^?]*\?>/, ''), 'application/xml');
+  const err = check.getElementsByTagName('parsererror')[0];
+  if (err) {
+    const raw = err.textContent.replace(/\s+/g, ' ');
+    const m = raw.match(/(error on line \d+ at column \d+:[^]*?)(?:\s*Below is a rendering|$)/i);
+    throw new Error('Not valid XML – ' + (m ? m[1] : raw).trim().slice(0, 140));
+  }
+  // 2) our exact tree; it must reproduce the file 1:1
+  const tree = parseRaw(text);
+  if (serialize(tree.doc) !== text) throw new Error('Could not keep the exact file layout.');
+  const desc = describeRecipe(tree.root);
+  if (!desc.fields.length) throw new Error(`No values found (root element <${tree.root.name}>)`);
+  const lay = layoutOf(desc);
+  return { ...summarize(desc), fields: desc.fields.map(fieldCell), cfgSig: lay.sig, cfgBase: lay.base, cfgN: lay.n, bytes, kind: 'original', layoutFrom: '', edited: 0 };
+}
+const makeRow = (it, batchId) => ({ line: '', category: '', family: '', ...it.data, ...(it.manual || {}), ...(it.extras || {}), id: nextId++, batch: batchId, path: it.path, fileName: it.fileName });
+
+/* ---- one question box for the whole app ---- */
+let askClose = null;
+function ask({ title, html, buttons = [] }) {
+  return new Promise(resolve => {
+    const back = document.activeElement;
+    $('askTitle').textContent = title; $('askBody').innerHTML = html;
+    $('askBtns').innerHTML = buttons.map(b => `<button type="button" class="btn plain ${b.cls || ''}" data-ask="${b.id}"${b.focus ? ' data-focus' : ''}>${esc(b.label)}</button>`).join('');
+    $('ask').hidden = false; document.querySelector('.wrap').inert = true;
+    const focusEl = $('ask').querySelector('[data-focus]') || $('ask').querySelector('[data-ask]'); if (focusEl) focusEl.focus();
+    askClose = id => {
+      const values = {}; $('askBody').querySelectorAll('[data-v]').forEach(el => { values[el.dataset.v] = el.value; });
+      $('ask').hidden = true; document.querySelector('.wrap').inert = false; askClose = null;
+      if (back && back.focus) back.focus();
+      resolve(id ? { id, values } : null);
+    };
+  });
+}
+$('ask').addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b && askClose) askClose(b.dataset.ask === 'cancel' ? null : b.dataset.ask); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && askClose) askClose(null); });
+
+/* ---- same file name already in the list: ask what to do ---- */
+async function askSameName(clash, byName) {
+  const places = new Set();
+  clash.forEach(it => byName.get(low(it.fileName)).forEach(r => places.add(String(r.line || '').trim())));
+  const names = clash.slice(0, 8).map(it => {
+    const old = byName.get(low(it.fileName));
+    const where = old.map(r => folderText(r) || `batch ${batchNo(r.batch)}, manual columns blank`).join('; ');
+    const same = old.some(r => sameBytes(r.bytes, it.data.bytes));
+    return `<li>${esc(it.fileName)} <small>(in the list under ${esc(where)}${same ? ' – same XML content' : ' – different XML content'})</small></li>`;
+  }).join('') + (clash.length > 8 ? `<li>and ${clash.length - 8} more</li>` : '');
+  const pick = places.size > 1
+    ? `<label class="field" style="margin:-2px 0 10px 14px">Replace only the recipes on this Packaging Line<select class="input" data-v="line">${[...places].sort(collator.compare).map(p => `<option value="${esc(p)}">${esc(p || '(blank)')}</option>`).join('')}</select></label>` : '';
+  const a = await ask({
+    title: `${plural(clash.length, 'file name is', 'file names are')} already in the list`,
+    html: `<p>The same file name is often used on two packaging lines, so please choose what these files are.</p><ul class="names">${names}</ul>
+      <button type="button" class="opt" data-ask="both" data-focus><span><b>Keep both</b><small>They belong to another packaging line. Adds them as extra rows.</small></span></button>
+      <button type="button" class="opt" data-ask="replace"><span><b>Replace the old ones</b><small>They are newer versions. The XML values are updated and your manual columns stay.</small></span></button>${pick}
+      <button type="button" class="opt" data-ask="skip"><span><b>Skip them</b><small>Leave the list as it is for these names. Other files in the batch are still added.</small></span></button>`,
+    buttons: [{ id: 'cancel', label: 'Cancel this batch', cls: 'ghost' }],
+  });
+  return a && { mode: a.id, line: places.size > 1 ? a.values.line : null };
+}
+
+/* ---- put one batch of recipes into the list ---- */
+async function ingest(items, info) {
+  const byName = new Map();
+  rowsA.forEach(r => { const k = low(r.fileName); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(r); });
+  const clash = items.filter(it => byName.has(low(it.fileName)));
+  let choice = { mode: 'both', line: null };
+  if (clash.length) { choice = await askSameName(clash, byName); if (!choice) return null; }
+
+  const batch = { id: nextBatch++, kind: info.kind, label: info.label, time: new Date(), added: 0, replaced: 0 };
+  const done = new Set(); let skipped = 0;
+  for (const it of items) {
+    const old = byName.get(low(it.fileName));
+    if (old && choice.mode === 'skip') { skipped++; continue; }
+    if (old && choice.mode === 'replace') {
+      let cand = choice.line === null ? old : old.filter(r => String(r.line || '').trim() === choice.line);
+      if (cand.length > 1) { const p = cand.filter(r => r.path === it.path); if (p.length === 1) cand = p; }
+      if (cand.length > 1 || (cand.length === 1 && done.has(cand[0]))) {
+        issuesA.set(it.path, 'More than one recipe has this file name on that line, so it is not clear which one to replace. Remove the old one first, then add this file again.');
+        continue;
+      }
+      if (cand.length === 1) {
+        const manual = {}; Object.entries(it.manual || {}).forEach(([k, v]) => { if (v) manual[k] = v; });
+        Object.assign(cand[0], it.data, manual, it.extras || {}, { path: it.path }); done.add(cand[0]); batch.replaced++; issuesA.delete(it.path);
+        continue;
+      }
+    }
+    rowsA.push(makeRow(it, batch.id)); batch.added++; issuesA.delete(it.path);
+  }
+  if (batch.added || batch.replaced) { batches.push(batch); unsaved = true; }
+  return { batch, skipped };
+}
+function batchMessage(r, extra = []) {
+  if (!r) return 'Batch cancelled. Nothing was added.';
+  const p = [];
+  if (r.batch.added) p.push(`${r.batch.added} added`);
+  if (r.batch.replaced) p.push(`${r.batch.replaced} replaced`);
+  if (r.skipped) p.push(`${r.skipped} left as they were`);
+  p.push(...extra);
+  const no = batches.indexOf(r.batch) + 1;
+  return (no ? `Batch ${no}: ` : '') + (p.join(' · ') || 'nothing added') + '.';
+}
+
+async function addXml(xml, ignored, ini) {
+  const items = []; let failed = 0;
+  for (let i = 0; i < xml.length; i++) {
+    const { file, path } = xml[i];
+    if (i % 25 === 0) { sayA(`Reading ${i + 1} of ${xml.length}…`); await new Promise(r => setTimeout(r)); }
+    try { items.push({ fileName: file.name, path, data: parseRecipeFile(new Uint8Array(await file.arrayBuffer())) }); }
+    catch (e) { issuesA.set(path, e.message || String(e)); failed++; }
+  }
+  items.sort((a, b) => collator.compare(a.path, b.path));
+  const top = new Set(xml.map(x => (x.path.includes('/') ? x.path.split('/')[0] : '')));
+  const label = top.size === 1 && [...top][0] ? `folder “${[...top][0]}”` : xml.length === 1 ? xml[0].file.name : plural(xml.length, 'XML file');
+  const extra = [];
+  if (failed) extra.push(`${failed} could not be read`);
+  if (ini) extra.push(`${plural(ini, '.INI file')} not read (this app reads XML recipes)`);
+  if (ignored - ini) extra.push(`${plural(ignored - ini, 'other file')} ignored`);
+  const r = items.length ? await ingest(items, { kind: 'xml', label }) : undefined;
+  $('filterA').value = ''; if (r && r.batch.added) $('batchSel').dataset.want = 'all';
+  renderA();
+  sayA(r === undefined ? extra.join(' · ') + '.' : batchMessage(r, extra) + (r && r.batch.added ? ' Key in the amber columns, then add the next batch or download.' : ''));
+}
+
+/* ---- continue an Excel file made earlier ---- */
+async function addWorkbook(file) {
+  sayA(`Reading ${file.name}…`);
+  try {
+    const scan = scanWorkbook(await readXlsx(new Uint8Array(await file.arrayBuffer())), { forList: true });
+    if (scan.problems.length) throw new Error(scan.problems.join(' '));
+    const good = scan.builds.filter(b => b.status !== 'error');
+    const known = new Set(SUMMARY.map(c => low(c.header)).concat('relative file path'));   // value columns of older files are not copied
+    const added = (scan.master ? scan.master.header.list : []).filter(h => !known.has(low(h.text)));
+    const items = good.map(b => {
+      const m = b.masterVals, manual = {}, extras = {};
+      if (m) { COLUMNS.filter(c => c.manual).forEach(c => { manual[c.key] = (m.get(low(c.header)) || '').trim(); }); added.forEach(h => { extras['x:' + h.text] = m.get(low(h.text)) || ''; }); }
+      else String(b.folderRef || '').split('/').map(s => s.trim()).slice(0, 3).forEach((v, i) => { manual[MANUAL_KEYS[i]] = v; });
+      return { fileName: b.fileName, path: b.fileName, data: b.list, manual, extras, pos: b.masterRow || 1e9 };
+    }).sort((a, b) => a.pos - b.pos);
+
+    const r = items.length ? await ingest(items, { kind: 'excel', label: file.name }) : null;
+    if (r) {
+      added.forEach(h => { const key = 'x:' + h.text; if (!extraCols.some(c => c.key === key) && items.some(it => String(it.extras[key] || '').trim())) extraCols.push({ key, header: h.text, width: 24 }); });
+      scan.builds.filter(b => b.status === 'error').forEach(b => issuesA.set(`${file.name} › ${b.sheet} row ${b.row}${b.fileName ? ` (${b.fileName})` : ''}`, b.error));
+      good.forEach(b => b.warnings.forEach(w => notesA.push(`${b.fileName}: ${w}`)));
+      if (scan.masterOnly.length) notesA.push(`${plural(scan.masterOnly.length, 'row')} on the Master Recipe List of ${file.name} ${scan.masterOnly.length === 1 ? 'has' : 'have'} no row on the “${DETAIL_SHEET}” sheet, so ${scan.masterOnly.length === 1 ? 'it was' : 'they were'} not added: ${scan.masterOnly.slice(0, 5).join(', ')}${scan.masterOnly.length > 5 ? '…' : ''}. Add their XML files instead.`);
+      if (scan.otherSheets.length) notesA.push(`These sheets of ${file.name} are not copied into the new Excel file: ${scan.otherSheets.join(', ')}. Your original file is not changed.`);
+    }
+    $('filterA').value = ''; $('batchSel').dataset.want = 'all';
+    renderA();
+    sayA(batchMessage(r) + (r ? ' Now add the next batch of XML files.' : ''));
+  } catch (e) { issuesA.set(file.name, e.message || String(e)); renderA(); sayA(`${file.name} could not be opened.`); }
+}
+
+let queue = Promise.resolve();   // one batch at a time, in the order they were added
+function addItems(items) {
+  queue = queue.then(async () => {
+    const isBook = it => /\.xls[xm]$/i.test(it.file.name) && !it.path.includes('/') && !it.file.name.startsWith('~$');
+    const books = items.filter(isBook), xml = items.filter(it => /\.xml$/i.test(it.file.name));
+    const ini = items.filter(it => /\.ini$/i.test(it.file.name)).length;
+    if (!books.length && !xml.length) { sayA(ini ? `${plural(ini, '.INI file')} found, but this app reads XML recipes only.` : items.length ? 'No XML or Excel (.xlsx) files found in what you added.' : ''); return; }
+    for (const b of books) await addWorkbook(b.file);
+    if (xml.length) await addXml(xml, items.length - xml.length - books.length, ini);
+  }).catch(e => sayA('Something went wrong: ' + (e.message || e)));
+  return queue;
+}
+
+function itemsFromDrop(dt) {
+  const entries = Array.from(dt.items || []).map(it => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
+  if (!entries.length) return Promise.resolve(Array.from(dt.files).map(f => ({ file: f, path: f.name })));
+  const out = [];
+  const readAll = reader => new Promise((res, rej) => reader.readEntries(res, rej));
+  async function walk(entry, prefix) {
+    if (entry.isFile) { const file = await new Promise((res, rej) => entry.file(res, rej)); out.push({ file, path: prefix + file.name }); }
+    else if (entry.isDirectory) { const r = entry.createReader(); let part; do { part = await readAll(r); for (const e of part) await walk(e, prefix + entry.name + '/'); } while (part.length); }
+  }
+  return (async () => { for (const e of entries) await walk(e, ''); return out; })();
+}
+function wireDrop(zone, onDrop) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); onDrop(e.dataTransfer); });
+}
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+wireDrop($('dropA'), dt => itemsFromDrop(dt).then(addItems).catch(err => sayA('Could not read the dropped items: ' + err.message)));
+$('pickFiles').addEventListener('click', () => $('fileInput').click());
+$('pickFolder').addEventListener('click', () => $('folderInput').click());
+$('openBook').addEventListener('click', () => $('contInput').click());
+['fileInput', 'folderInput', 'contInput'].forEach(id => $(id).addEventListener('change', e => {
+  const items = Array.from(e.target.files).map(f => ({ file: f, path: f.webkitRelativePath || f.name }));
+  e.target.value = '';
+  addItems(items);
+}));
+
+const allColumns = () => COLUMNS.concat(extraCols);   // columns A–F, then columns the user added in Excel
+
+/* ---- draw the page ---- */
+const batchNo = id => batches.findIndex(b => b.id === id) + 1;
+const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+function renderA() {
+  idMapA = new Map(rowsA.map(r => [r.id, r]));
+  const cols = allColumns();
+  $('headA').innerHTML = '<tr><th class="x" aria-label="Remove"></th>' + cols.map(c => `<th class="${c.manual ? 'm' : ''}">${esc(c.header)}</th>`).join('') + '</tr>';
+  $('bodyA').innerHTML = rowsA.map((r, i) =>
+    `<tr data-id="${r.id}"><td class="x"><button class="iconbtn rm" type="button" data-rm="${r.id}" title="Remove this row" aria-label="Remove ${esc(r.fileName)}">${ICON.x}</button></td>` +
+    cols.map(c => {
+      if (c.key === 'no') return `<td class="num">${i + 1}</td>`;
+      if (c.manual) return `<td class="m"><input data-f="${c.key}" value="${esc(r[c.key])}" list="dl-${c.key}" aria-label="${esc(c.header)} for ${esc(r.fileName)}"></td>`;
+      const v = r[c.key] || '';
+      return v ? `<td>${esc(v)}</td>` : '<td class="empty"></td>';
+    }).join('') + '</tr>').join('');
+
+  $('workA').hidden = $('infoA').hidden = rowsA.length === 0;
+  $('issueCount').textContent = issuesA.size;
+  $('issuesA').hidden = issuesA.size === 0;
+  $('issueListA').innerHTML = Array.from(issuesA, ([p, why]) => `<li><b>${esc(p)}</b> – ${esc(why)}</li>`).join('');
+  $('notesA').hidden = notesA.length === 0;
+  $('noteListA').innerHTML = notesA.map(n => `<li>${esc(n)}</li>`).join('');
+
+  const groups = new Map();
+  for (const r of rowsA) { const g = groups.get(r.cfgSig) || { eg: r.fileName, files: 0 }; g.files++; groups.set(r.cfgSig, g); }
+  const names = layoutNames(rowsA);
+  $('cfgList').innerHTML = Array.from(groups, ([sig, g]) =>
+    `<div class="cfg"><div class="tile sm navy">${ICON.layers}</div><div><b>${esc(names.get(sig))}</b><small>${plural(g.files, 'recipe')}, e.g. ${esc(g.eg)}</small></div></div>`).join('');
+
+  const sel = $('batchSel'), want = sel.dataset.want || sel.value || 'all'; delete sel.dataset.want;
+  sel.innerHTML = '<option value="all">All batches</option><option value="blank">Rows with blank amber cells</option>' +
+    batches.map((b, i) => `<option value="${b.id}">Batch ${i + 1} · ${esc(b.label)}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === want) ? want : 'all';
+
+  refreshSuggestions(); refreshStatus(); applyFilterA();
+}
+
+// Counters, batch tiles and the "same name, same folder" check. Runs again after typing.
+function refreshStatus() {
+  $('rowCount').textContent = rowsA.length;
+  $('batchCount').textContent = batches.length;
+  $('needCount').textContent = rowsA.filter(manualBlank).length;
+  $('batchList').innerHTML = batches.map((b, i) => {
+    const mine = rowsA.filter(r => r.batch === b.id), need = mine.filter(manualBlank).length;
+    const on = $('batchSel').value === String(b.id);
+    return `<div class="batch${on ? ' on' : ''}"><div class="tile sm ${b.kind === 'excel' ? 'orange' : 'navy'}">${b.kind === 'excel' ? ICON.grid : ICON.file}</div>
+      <div class="t"><b>Batch ${i + 1} · ${esc(b.label)}</b><small>${hhmm(b.time)} · ${plural(mine.length, 'recipe')}${b.replaced ? ` · ${b.replaced} replaced` : ''}</small>${need ? ` <small class="need">· ${need} with blank amber cells</small>` : ''}</div>
+      <button class="iconbtn" type="button" data-bshow="${b.id}" title="${on ? 'Show all batches' : 'Show only this batch'}" aria-label="${on ? 'Show all batches' : `Show only batch ${i + 1}`}" aria-pressed="${on}">${ICON.eye}</button>
+      <button class="iconbtn rm" type="button" data-brm="${b.id}" title="Remove this batch" aria-label="Remove batch ${i + 1}">${ICON.x}</button></div>`;
+  }).join('');
+  const seen = new Map(), place = new Map(rowsA.map((r, i) => [r, i]));
+  rowsA.forEach(r => { const k = low(folderText(r)) + '|' + low(r.fileName); if (!seen.has(k)) seen.set(k, []); seen.get(k).push(r); });
+  const dups = [...seen.values()].filter(v => v.length > 1);
+  dupGroups = dups.map(rows => ({ rows, at: place.get(rows[0]), nos: rows.map(r => place.get(r) + 1) }));   // in list order
+  $('dupA').hidden = !dups.length;
+  $('dupText').innerHTML = dups.length ? `<b>${plural(dups.length, 'file name appears', 'file names appear')} twice in the same folder:</b> ${dups.slice(0, 6).map(v => esc(v[0].fileName)).join(', ')}${dups.length > 6 ? '…' : ''}. Give each one its own Packaging Line, Recipe Category or Product Family, so the XML files are saved in different folders.` : '';
+  drawDuplicates();
+}
+
+/* ---- duplicated file names: go through them one after another ----
+   dupGroups : every file name that is in the list twice with the same folder, with its rows
+   dupCur    : the one being looked at   { ids, at, name }
+   focusA    : ids of the only rows shown in the table while one duplicate is looked at (null = normal view) */
+let dupGroups = [], dupCur = null, focusA = null;
+const fromText = r => { const dir = r.path && r.path.includes('/') ? r.path.slice(0, r.path.lastIndexOf('/')) : ''; return `Batch ${batchNo(r.batch)}${dir ? ' · ' + dir : ''}`; };
+const dupIndex = () => dupCur ? dupGroups.findIndex(g => g.rows.some(r => dupCur.ids.has(r.id))) : -1;
+function drawDuplicates() {
+  const n = dupGroups.length, ids = new Set(dupGroups.flatMap(g => g.rows.map(r => r.id)));
+  for (const tr of $('bodyA').rows) { const on = ids.has(+tr.dataset.id); tr.classList.toggle('dup', on); tr.title = on ? 'This file name is in the list twice with the same folder.' : ''; }
+  if (focusA) { focusA = new Set([...focusA].filter(id => idMapA.has(id))); if (!focusA.size) focusA = null; }   // rows that were removed
+  if (dupCur && !focusA && dupIndex() < 0) dupCur = null;
+  $('dupNav').hidden = !n && !focusA;
+  $('dupPrev').disabled = $('dupNext').disabled = !n;
+  $('dupAll').disabled = !focusA;
+  $('dupMore').querySelector('summary').textContent = `Show the duplicated items (${plural(n, 'file name')}, ${plural(ids.size, 'row')})`;
+  if ($('dupMore').open) drawDupTable();
+  const i = dupIndex(), g = dupGroups[i];
+  $('dupPos').textContent = !dupCur ? `${plural(n, 'duplicated file name')}. Press “Next duplicate” to see them one at a time.`
+    : g ? `${i + 1} of ${n} · ${g.rows[0].fileName} · ${g.rows.slice(0, 4).map((r, k) => `row ${g.nos[k]} (${fromText(r)})`).join(', ')}${g.rows.length > 4 ? '…' : ''}`
+    : `✓ ${dupCur.name} is no longer a duplicate. ${n ? plural(n, 'duplicated file name') + ' left.' : 'No duplicated file names are left.'}`;
+}
+function drawDupTable() {
+  const max = 2000;
+  $('dupTable').innerHTML = '<table><thead><tr><th>#</th><th>Show</th><th>Recipe File Name</th><th>Rows in the list</th><th>Comes from</th><th>Folder they share</th></tr></thead><tbody>' +
+    dupGroups.slice(0, max).map((g, i) => `<tr><td class="num">${i + 1}</td><td><button class="btn sm ghost plain" type="button" data-dup="${i}" aria-label="Show ${esc(g.rows[0].fileName)} in the list">Show</button></td>` +
+      `<td><b>${esc(g.rows[0].fileName)}</b></td><td>${g.nos.join(', ')}</td><td class="wrap">${esc([...new Set(g.rows.map(fromText))].join('  |  '))}</td><td class="wrap">${esc(folderText(g.rows[0]) || '(no folder yet)')}</td></tr>`).join('') +
+    '</tbody></table>' + (dupGroups.length > max ? `<p>…and ${dupGroups.length - max} more. Fix some and the list moves on.</p>` : '');
+}
+// step = +1 next, -1 previous, 0 with a group = that one
+function gotoDup(step, group) {
+  if (!dupGroups.length) return;
+  let i = group ? dupGroups.indexOf(group) : dupIndex();
+  if (!group) {
+    if (i >= 0) i = (i + step + dupGroups.length) % dupGroups.length;
+    else if (!dupCur) i = step < 0 ? dupGroups.length - 1 : 0;
+    else {   // the one that was shown is fixed: go on from its place in the list
+      i = step < 0 ? dupGroups.map(g => g.at < dupCur.at).lastIndexOf(true) : dupGroups.findIndex(g => g.at > dupCur.at);
+      if (i < 0) i = step < 0 ? dupGroups.length - 1 : 0;
+    }
+  }
+  const g = dupGroups[i]; if (!g) return;
+  dupCur = { ids: new Set(g.rows.map(r => r.id)), at: g.at, name: g.rows[0].fileName };
+  focusA = new Set(dupCur.ids);
+  $('filterA').value = ''; $('batchSel').value = 'all';
+  refreshStatus(); applyFilterA();
+  const y = $('dupNav').getBoundingClientRect().top;   // bring the bar and the rows into view
+  if (y < 8 || y > window.innerHeight * 0.55) window.scrollTo(0, window.scrollY + y - 16);
+}
+function leaveDupView() { if (!focusA) return; focusA = null; drawDuplicates(); applyFilterA(); }
+$('dupStart').addEventListener('click', () => { if (dupIndex() >= 0) gotoDup(0, dupGroups[dupIndex()]); else gotoDup(1); $('dupNext').focus({ preventScroll: true }); });
+$('dupNext').addEventListener('click', () => gotoDup(1));
+$('dupPrev').addEventListener('click', () => gotoDup(-1));
+$('dupAll').addEventListener('click', () => { leaveDupView(); sayA('All rows are shown again.'); });
+$('dupMore').addEventListener('toggle', () => { if ($('dupMore').open) drawDupTable(); });
+$('dupTable').addEventListener('click', e => { const b = e.target.closest('[data-dup]'); if (b) { gotoDup(0, dupGroups[+b.dataset.dup]); $('dupNext').focus({ preventScroll: true }); } });
+const rowA = id => idMapA.get(Number(id));
+const searchText = r => (allColumns().map(c => r[c.key] || '').join(' ') + ' ' + r.path + ' ' + r.fields.map(f => f[1]).join(' ')).toLowerCase();
+function applyFilterA() {
+  const q = $('filterA').value.trim().toLowerCase(), b = $('batchSel').value;
+  let shown = 0;
+  for (const tr of $('bodyA').rows) {
+    const r = rowA(tr.dataset.id);
+    const hit = focusA ? focusA.has(r.id) : (b === 'all' || (b === 'blank' ? manualBlank(r) : String(r.batch) === b)) && (!q || searchText(r).includes(q));
+    tr.hidden = !hit; if (hit) shown++;
+  }
+  const part = shown !== rowsA.length || q || b !== 'all';
+  $('shownA').textContent = focusA ? `Showing ${shown} of ${rowsA.length} · one duplicated file name` : part ? `Showing ${shown} of ${rowsA.length}` : plural(rowsA.length, 'row');
+  $('applyFill').querySelector('span').textContent = part ? `Apply to ${plural(shown, 'shown row')}` : `Apply to all ${plural(rowsA.length, 'row')}`;
+  $('noMatchA').hidden = shown > 0 || rowsA.length === 0;
+}
+let filterTimer;
+$('filterA').addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(() => { focusA = null; drawDuplicates(); applyFilterA(); }, 120); });
+$('batchSel').addEventListener('change', () => { focusA = null; refreshStatus(); applyFilterA(); });
+$('batchList').addEventListener('click', async e => {
+  const s = e.target.closest('[data-bshow]'), x = e.target.closest('[data-brm]');
+  if (s) { const sel = $('batchSel'); sel.value = sel.value === s.dataset.bshow ? 'all' : s.dataset.bshow; focusA = null; refreshStatus(); applyFilterA(); const again = $('batchList').querySelector(`[data-bshow="${s.dataset.bshow}"]`); if (again) again.focus(); }
+  if (x) {
+    const b = batches.find(b => b.id === +x.dataset.brm), n = rowsA.filter(r => r.batch === b.id).length;
+    const a = await ask({ title: `Remove batch ${batchNo(b.id)}?`, html: `<p>${plural(n, 'recipe')} from ${esc(b.label)} will be taken out of the list, with anything you typed for ${n === 1 ? 'it' : 'them'}. Your original files are not touched.${b.replaced ? ' Recipes that this batch replaced in other batches keep their new values.' : ''}</p>`,
+      buttons: [{ id: 'cancel', label: 'Keep it', cls: 'ghost' }, { id: 'yes', label: 'Remove batch', cls: 'danger' }] });
+    if (!a) return;
+    rowsA = rowsA.filter(r => r.batch !== b.id); batches = batches.filter(v => v !== b);
+    if (!rowsA.length) resetList();
+    renderA(); sayA('Batch removed.');
+  }
+});
+document.querySelectorAll('[data-hide]').forEach(b => b.addEventListener('click', () => { if (b.dataset.hide === 'issues') issuesA.clear(); else notesA = []; renderA(); }));
+
+function refreshSuggestions() {
+  MANUAL_KEYS.forEach(k => {
+    const vals = [...new Set(rowsA.map(r => (r[k] || '').trim()).filter(Boolean))].sort(collator.compare);
+    $('dl-' + k).innerHTML = vals.map(v => `<option value="${esc(v)}">`).join('');
+  });
+}
+$('bodyA').addEventListener('input', e => {
+  const input = e.target.closest('input[data-f]'); if (!input) return;
+  rowA(input.closest('tr').dataset.id)[input.dataset.f] = input.value; unsaved = true;
+});
+$('bodyA').addEventListener('change', e => { if (e.target.matches('input[data-f]')) { refreshSuggestions(); refreshStatus(); } });
+$('bodyA').addEventListener('paste', e => {   // paste a block copied from Excel
+  const input = e.target.closest('input[data-f]'); if (!input) return;
+  const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+  const grid = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+  if (grid.length === 1 && grid[0].length === 1) return;
+  e.preventDefault();
+  const visible = Array.from($('bodyA').rows).filter(tr => !tr.hidden);
+  const r0 = visible.indexOf(input.closest('tr')), c0 = MANUAL_KEYS.indexOf(input.dataset.f);
+  grid.forEach((cells, ri) => {
+    const tr = visible[r0 + ri]; if (!tr) return;
+    const r = rowA(tr.dataset.id);
+    cells.forEach((v, ci) => { const k = MANUAL_KEYS[c0 + ci]; if (!k) return; r[k] = v.trim(); tr.querySelector(`input[data-f="${k}"]`).value = r[k]; });
+  });
+  unsaved = true; refreshSuggestions(); refreshStatus();
+  sayA(`Pasted into ${plural(Math.min(grid.length, visible.length - r0), 'row')}.`);
+});
+$('bodyA').addEventListener('click', e => {
+  const b = e.target.closest('button[data-rm]'); if (!b) return;
+  const r = rowA(b.dataset.rm);
+  rowsA = rowsA.filter(x => x !== r);
+  batches = batches.filter(v => v.id !== r.batch || v.replaced || rowsA.some(x => x.batch === v.id));
+  if (!rowsA.length) resetList();
+  renderA(); sayA(`Removed ${r.fileName}.`);
+});
+$('applyFill').addEventListener('click', () => {
+  const vals = {};
+  MANUAL_KEYS.forEach(k => { const v = $('fill' + k[0].toUpperCase() + k.slice(1)).value.trim(); if (v) vals[k] = v; });
+  if (!Object.keys(vals).length) { sayA('Type a value in at least one box first.'); $('fillLine').focus(); return; }
+  const onlyBlank = $('optBlank').checked; let cells = 0; const touched = new Set();
+  for (const tr of $('bodyA').rows) {
+    if (tr.hidden) continue;
+    const r = rowA(tr.dataset.id);
+    for (const [k, v] of Object.entries(vals)) { if ((onlyBlank && String(r[k] || '').trim()) || r[k] === v) continue; r[k] = v; cells++; touched.add(r); }
+  }
+  const wrap = $('wrapA'), top = wrap.scrollTop, left = wrap.scrollLeft;
+  renderA(); wrap.scrollTop = top; wrap.scrollLeft = left;
+  if (cells) unsaved = true;
+  sayA(cells ? `Filled ${plural(cells, 'cell')} on ${plural(touched.size, 'row')}.`
+    : onlyBlank ? 'Nothing to fill: the shown rows have no blank cells in those columns. Turn off “Fill blank cells only” to replace values.' : 'Those rows already have these values.');
+});
+function resetList() { rowsA = []; batches = []; nextBatch = 1; extraCols = []; unsaved = false; focusA = null; dupCur = null; $('filterA').value = ''; $('batchSel').dataset.want = 'all'; }
+$('clearA').addEventListener('click', async () => {
+  const a = await ask({ title: 'Clear the whole list?', html: `<p>All ${plural(rowsA.length, 'recipe')} in ${plural(batches.length, 'batch', 'batches')} will be removed from this page, with everything you typed.${unsaved ? ' You have changes that are not downloaded yet.' : ''} Files on your PC are not touched.</p>`,
+    buttons: [{ id: 'cancel', label: 'Keep the list', cls: 'ghost' }, { id: 'yes', label: 'Clear all', cls: 'danger' }] });
+  if (!a) return;
+  resetList(); issuesA.clear(); notesA = []; renderA(); sayA('List cleared.');
+});
+window.addEventListener('beforeunload', e => { if (unsaved && rowsA.length) { e.preventDefault(); e.returnValue = ''; } });
+
+$('downloadA').addEventListener('click', async () => {
+  if (!rowsA.length) return;
+  const btn = $('downloadA'); btn.disabled = true; sayA('Building Excel file…');
+  try {
+    const blob = await makeZip(workbookParts(buildSheets(rowsA, allColumns())));
+    const name = `Packaging_Line_Recipe_Master_List_${stamp()}.xlsx`;
+    saveBlob(blob, name); unsaved = false;
+    sayA(`Downloaded ${name} with ${plural(rowsA.length, 'recipe')} from ${plural(batches.length, 'batch', 'batches')}. To add more later, press “Continue an Excel file” and choose this file.`);
+  } catch (e) { sayA('Could not build the Excel file: ' + e.message); }
+  finally { btn.disabled = false; }
+});
+
+
+/* =====================================================================
+   7) EXCEL WRITER (.xlsx = ZIP of XML parts, no library needed)
+      Sheets: Master Recipe List · Detail Attribute Values (every XML
+      field of every recipe) · hidden "XML Source" (the original files,
+      base64, for exact rebuilds).
+      Every cell is a text cell with number format "@".
+   ===================================================================== */
+const xmlEsc = s => String(s == null ? '' : s).replace(XML_BAD, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Excel's own escape for control characters and literal "_xHHHH_" text
+const ssEsc = s => xmlEsc(String(s).replace(/_(x[0-9A-Fa-f]{4}_)/g, '_x005F_$1')
+  .replace(/[\u0000-\u0008\u000B-\u001F]/g, c => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_'));
+function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+function unionKeys(lists) {   // keep each layout's field order, add new fields next to their neighbours
+  const out = [], have = new Set();
+  for (const keys of lists) {
+    let at = 0;
+    for (const k of keys) { if (have.has(k)) at = out.indexOf(k) + 1; else { out.splice(at, 0, k); have.add(k); at++; } }
+  }
+  return out;
+}
+function autoWidths(cols, rows) {
+  cols.forEach((c, i) => {
+    if (c.width) return;
+    let max = 0;
+    for (let r = 0; r < Math.min(rows.length, 300); r++) max = Math.max(max, String(rows[r][i] || '').length);
+    const word = Math.max(...c.header.split(' ').map(w => w.length));   // the header is bold: leave room so that no word is cut in two
+    c.width = Math.max(8, Math.min(45, Math.max(max + 2, Math.ceil(c.header.length / 2) + 3, Math.ceil(word * 1.25) + 2)));
+  });
+}
+
+// rows = recipes in list order, cols = the master columns to write
+function buildSheets(rows, cols) {
+  const numbers = new Map(rows.map((r, i) => [r, String(i + 1)]));   // "No." links a recipe across all sheets
+  const sheets = [];
+  sheets.push({ name: SHEET_NAME, headerHeight: 36,
+    freezeCols: 0,
+    columns: cols.map(c => ({ header: c.header, width: c.width })),
+    rows: rows.map(r => cols.map(c => c.key === 'no' ? numbers.get(r) : String(r[c.key] || '').trim())) });
+
+  // One detail sheet for every machine type. Columns: the fields of the first layout,
+  // then the extra fields of the next layouts. A cell is grey when that recipe's XML has no such field.
+  const groups = new Map();
+  rows.forEach(r => { if (!groups.has(r.cfgSig)) groups.set(r.cfgSig, []); groups.get(r.cfgSig).push(r); });
+  const layout = layoutNames(rows), keys = [], have = new Set();
+  for (const g of groups.values()) for (const k of unionKeys(g.map(r => r.fields.map(f => f[0])))) if (!have.has(k)) { have.add(k); keys.push(k); }
+  // housekeeping columns (last updated, data source) go to the right end and are hidden; a name counts only if every recipe uses it that way
+  const quiet = new Set(), loud = new Set();
+  rows.forEach(r => r.fields.forEach(f => (f[2] ? quiet : loud).add(f[0])));
+  const hide = k => quiet.has(k) && !loud.has(k), all = keys.splice(0);
+  keys.push(...all.filter(k => !hide(k)), ...all.filter(hide));
+  const maps = rows.map(r => new Map(r.fields));
+  const detCols = [{ header: 'No.', width: 6 }, { header: 'Recipe File Name', width: 30 }, { header: FOLDER_REF }, { header: LAYOUT_COL }, ...keys.map(k => ({ header: k, hidden: hide(k) }))];
+  const data = rows.map((r, i) => [numbers.get(r), r.fileName, folderText(r), layout.get(r.cfgSig), ...keys.map(k => maps[i].has(k) ? maps[i].get(k) : '')]);
+  autoWidths(detCols, data);
+  sheets.push({ name: DETAIL_SHEET, columns: detCols, rows: data, freezeCols: 3, headerHeight: 48, grey: (ri, ci) => ci > 3 && !maps[ri].has(keys[ci - 4]) });
+
+  const chunks = rows.map(r => bytesToB64(r.bytes).match(/.{1,32000}/g) || ['']);   // Excel cell limit is 32,767
+  const nParts = Math.max(1, ...chunks.map(c => c.length));
+  sheets.push({ name: SOURCE_SHEET, hidden: true, freezeCols: 2, headerHeight: 36, noFilter: true,
+    columns: [{ header: 'No.', width: 6 }, { header: 'Recipe File Name', width: 30 }, { header: LAYOUT_COL, width: 24 }, { header: 'Kind', width: 24 }, { header: 'Bytes', width: 10 },
+      ...Array.from({ length: nParts }, (_, i) => ({ header: `XML Source (base64) ${i + 1}`, width: 24 }))],
+    rows: rows.map((r, i) => [numbers.get(r), r.fileName, layout.get(r.cfgSig), r.kind === 'template' ? `new, layout from ${r.layoutFrom}` : 'original', String(r.bytes.length), ...Array.from({ length: nParts }, (_, j) => chunks[i][j] || '')]) });
+  return sheets;
+}
+
+function sheetXml(sh, sst, isFirst) {
+  const nCols = sh.columns.length, letters = Array.from({ length: nCols }, (_, i) => colLetter(i + 1));
+  const lastCol = letters[nCols - 1], lastRow = sh.rows.length + 1, range = `A1:${lastCol}${lastRow}`;
+  const cell = (ref, v, s) => (v === '' || v == null) ? `<c r="${ref}" s="${s}"/>` : `<c r="${ref}" s="${s}" t="s"><v>${sst(String(v))}</v></c>`;
+  const out = [];
+  out.push(`<row r="1" ht="${sh.headerHeight}" customHeight="1">` + sh.columns.map((c, i) => cell(letters[i] + '1', c.header, 1)).join('') + '</row>');
+  sh.rows.forEach((r, ri) => {
+    const rn = ri + 2, st = ri % 2 === 0 ? 3 : 2;   // banded rows, first data row shaded like the template
+    let s = `<row r="${rn}">`;
+    for (let ci = 0; ci < nCols; ci++) s += cell(letters[ci] + rn, r[ci], sh.grey && sh.grey(ri, ci) ? 4 : st);
+    out.push(s + '</row>');
+  });
+  const fc = sh.freezeCols || 0, tl = colLetter(fc + 1) + '2';
+  const pane = fc
+    ? `<pane xSplit="${fc}" ySplit="1" topLeftCell="${tl}" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="${tl}" sqref="${tl}"/>`
+    : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    `<dimension ref="${range}"/>` +
+    `<sheetViews><sheetView${isFirst ? ' tabSelected="1"' : ''} workbookViewId="0">${pane}</sheetView></sheetViews>` +
+    '<sheetFormatPr defaultRowHeight="15"/>' +
+    `<cols>${sh.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}"${c.hidden ? ' hidden="1"' : ''} customWidth="1" style="2"/>`).join('')}</cols>` +
+    `<sheetData>${out.join('')}</sheetData>` +
+    (sh.noFilter ? '' : `<autoFilter ref="${range}"/>`) +
+    '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' +
+    `<ignoredErrors><ignoredError sqref="A1:${lastCol}${Math.max(lastRow, 2000)}" numberStoredAsText="1"/></ignoredErrors>` +
+    '</worksheet>';
+}
+
+function workbookParts(sheets) {
+  const strings = [], index = new Map(); let refs = 0;
+  const sst = v => { refs++; let i = index.get(v); if (i === undefined) { i = strings.length; index.set(v, i); strings.push(v); } return i; };
+  const sheetFiles = sheets.map((sh, i) => sheetXml(sh, sst, i === 0));
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const n = sheets.length;
+  const quote = name => `'${name.replace(/'/g, "''")}'`;
+  const defined = sheets.map((sh, i) => sh.noFilter ? '' :
+    `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${xmlEsc(`${quote(sh.name)}!$A$1:$${colLetter(sh.columns.length)}$${sh.rows.length + 1}`)}</definedName>`).join('');
+  return [
+    ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' +
+      '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+      '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
+    ['docProps/core.xml', X + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      `<dc:title>Packaging Line Recipe Master List</dc:title><dc:creator>ZEN- PKG Recipes Tool</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`],
+    ['docProps/app.xml', X + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>ZEN- PKG Recipes Tool</Application></Properties>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="15000" activeTab="0"/></bookViews><sheets>' +
+      sheets.map((sh, i) => `<sheet name="${xmlEsc(sh.name)}" sheetId="${i + 1}"${sh.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') +
+      `</sheets>${defined ? `<definedNames>${defined}</definedNames>` : ''}</workbook>`],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+      `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+      `<Relationship Id="rId${n + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
+    ['xl/styles.xml', X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+      '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F9"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFCBD3DD"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '<xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '<xf numFmtId="49" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" applyAlignment="1"><alignment vertical="top"/></xf>' +   // grey: field not in this recipe's XML
+      '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>'],
+    ...sheetFiles.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
+    ['xl/sharedStrings.xml', X + `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${refs}" uniqueCount="${strings.length}">` +
+      strings.map(s => `<si><t xml:space="preserve">${ssEsc(s)}</t></si>`).join('') + '</sst>'],
+  ];
+}
+
+/* ---- ZIP writer (Deflate when the browser supports it, else Store) ---- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function deflateRaw(bytes) {
+  if (typeof CompressionStream === 'undefined' || window.FORCE_ZIP_STORE) return null;
+  try { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
+  catch (e) { return null; }
+}
+async function makeZip(entries, mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+  const enc = new TextEncoder(), d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const chunks = [], central = []; let offset = 0;
+  for (const [name, content] of entries) {
+    const nameBytes = enc.encode(name), raw = typeof content === 'string' ? enc.encode(content) : content;
+    const crc = crc32(raw), packed = await deflateRaw(raw);
+    const method = packed && packed.length < raw.length ? 8 : 0, body = method ? packed : raw;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, body.length, true); lh.setUint32(22, raw.length, true); lh.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(lh.buffer), nameBytes, body);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, body.length, true); ch.setUint32(24, raw.length, true); ch.setUint16(28, nameBytes.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameBytes);
+    offset += 30 + nameBytes.length + body.length;
+  }
+  const cdSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: mime });
+}
+
+
+/* =====================================================================
+   8) EXCEL READER – reads .xlsx saved by this tool, by Excel or by
+      LibreOffice (shared/inline strings, numbers, dates, formulas).
+   ===================================================================== */
+async function inflateRaw(data) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open .xlsx files. Please use a current Chrome or Edge.');
+  return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+}
+function openZip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('This is not a valid .xlsx file.');
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const entries = new Map(), td = new TextDecoder();
+  for (let k = 0; k < count; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('The .xlsx file is damaged.');
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    entries.set(td.decode(u8.subarray(p + 46, p + 46 + nl)), { method, csize, off });
+    p += 46 + nl + xl + cl;
+  }
+  return {
+    async read(name) {
+      const e = entries.get(name); if (!e) return null;
+      const start = e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true);
+      const data = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return data;
+      if (e.method === 8) return inflateRaw(data);
+      throw new Error('Unsupported compression in the .xlsx file.');
+    }
+  };
+}
+const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const byTag = (node, local) => Array.from(node.getElementsByTagNameNS('*', local));
+const decodeX = s => s.replace(/_x([0-9A-Fa-f]{4})_/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+function xlText(node) {   // text of <si>/<is>, skipping phonetic runs
+  let s = '';
+  for (const t of byTag(node, 't')) { let p = t.parentNode, skip = false; while (p && p !== node) { if (p.localName === 'rPh') { skip = true; break; } p = p.parentNode; } if (!skip) s += t.textContent; }
+  return decodeX(s);
+}
+function colIndex(ref) { let n = 0; for (const ch of ref) { const c = ch.toUpperCase().charCodeAt(0); if (c >= 65 && c <= 90) n = n * 26 + (c - 64); else break; } return n; }
+function normPath(p) { const out = []; p.split('/').forEach(seg => { if (seg === '..') out.pop(); else if (seg && seg !== '.') out.push(seg); }); return out.join('/'); }
+function isDateFormat(id, code) {
+  if ((id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58)) return true;
+  if (!code) return false;
+  const c = code.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/\[[^\]]*\]/g, '');
+  return c !== '@' && !/^general$/i.test(c) && /[dmyhs]/i.test(c);
+}
+function expandNum(s) {   // "4.0192545377919E+13" -> "40192545377919" without rounding
+  const m = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(String(s).trim());
+  if (!m) return s;
+  const sign = m[1], digits = m[2] + (m[3] || ''), point = m[2].length + parseInt(m[4], 10);
+  let out;
+  if (point <= 0) out = '0.' + '0'.repeat(-point) + digits;
+  else if (point >= digits.length) out = digits + '0'.repeat(point - digits.length);
+  else out = digits.slice(0, point) + '.' + digits.slice(point);
+  out = out.replace(/^0+(?=\d)/, '');
+  if (out.includes('.')) out = out.replace(/0+$/, '').replace(/\.$/, '');
+  return sign + out;
+}
+// Excel keeps 15 digits but saves 17, so a pasted 154.8 is stored as 154.80000000000001. Give back what the user sees.
+function cleanNumber(raw) {
+  const s = expandNum(raw);
+  if (!/^-?\d*\.\d+$/.test(s)) return s;                                  // whole numbers (ITF14 …) stay digit for digit
+  if (s.replace(/^-?0*\.?0*/, '').replace('.', '').length <= 15) return s;   // up to 15 significant digits: exact already
+  const n = Number(s);
+  return Number.isFinite(n) ? expandNum(String(parseFloat(n.toPrecision(15)))) : s;
+}
+function readSheetRows(doc, sst, dateStyle) {
+  const rows = new Map(); let lastRow = 0;
+  for (const row of byTag(doc, 'row')) {
+    const rn = +row.getAttribute('r') || lastRow + 1; lastRow = rn;
+    const cells = new Map(); let lastCol = 0;
+    for (const c of row.children) {
+      if (c.localName !== 'c') continue;
+      const ref = c.getAttribute('r'), col = ref ? colIndex(ref) : lastCol + 1; lastCol = col;
+      const t = c.getAttribute('t') || 'n';
+      let vEl = null, isEl = null, fEl = null;
+      for (const k of c.children) { if (k.localName === 'v') vEl = k; else if (k.localName === 'is') isEl = k; else if (k.localName === 'f') fEl = k; }
+      const v = vEl ? vEl.textContent : '';
+      let cell;
+      if (fEl && (!vEl || (v === '' && t !== 'str'))) cell = { v: '', noResult: true };   // a formula that was never calculated (written by a script, not saved by Excel)
+      else if (t === 's') cell = { v: sst[+v] == null ? '' : sst[+v] };
+      else if (t === 'inlineStr') cell = { v: isEl ? xlText(isEl) : '' };
+      else if (t === 'str') cell = { v: decodeX(v) };
+      else if (t === 'b') cell = { v: v === '1' ? 'TRUE' : 'FALSE' };
+      else if (t === 'e') cell = { v, err: true };
+      else if (t === 'd') cell = { v };
+      else { if (v === '') continue; const s = +(c.getAttribute('s') || 0); cell = dateStyle[s] ? { v, serial: parseFloat(v) } : { v: cleanNumber(v) }; }
+      if (cell.v === '' && cell.serial === undefined && !cell.noResult) continue;
+      cells.set(col, cell);
+    }
+    if (cells.size) rows.set(rn, cells);
+  }
+  return rows;
+}
+async function readXlsx(u8) {
+  const zip = openZip(u8);
+  const readText = async p => { const b = p ? await zip.read(p) : null; return b ? new TextDecoder('utf-8').decode(b) : null; };
+  const parse = s => new DOMParser().parseFromString(s, 'application/xml');
+  const wbXml = await readText('xl/workbook.xml');
+  if (!wbXml) throw new Error('This file is not an Excel workbook (.xlsx).');
+  const rels = new Map(), relTypes = [];
+  const relXml = await readText('xl/_rels/workbook.xml.rels');
+  if (relXml) for (const r of byTag(parse(relXml), 'Relationship')) {
+    const tgt = r.getAttribute('Target') || '', path = tgt.startsWith('/') ? tgt.slice(1) : normPath('xl/' + tgt);
+    rels.set(r.getAttribute('Id'), path); relTypes.push([r.getAttribute('Type') || '', path]);
+  }
+  const relOf = suffix => (relTypes.find(([t]) => t.endsWith('/' + suffix)) || [])[1];
+  const sst = [];
+  const sstXml = await readText(relOf('sharedStrings') || 'xl/sharedStrings.xml');
+  if (sstXml) for (const si of byTag(parse(sstXml), 'si')) sst.push(xlText(si));
+  const dateStyle = [];
+  const stXml = await readText(relOf('styles') || 'xl/styles.xml');
+  if (stXml) {
+    const st = parse(stXml), custom = new Map();
+    byTag(st, 'numFmt').forEach(nf => custom.set(+nf.getAttribute('numFmtId'), nf.getAttribute('formatCode') || ''));
+    const xfs = byTag(st, 'cellXfs')[0];
+    if (xfs) Array.from(xfs.children).filter(e => e.localName === 'xf').forEach(xf => { const id = +(xf.getAttribute('numFmtId') || 0); dateStyle.push(isDateFormat(id, custom.get(id))); });
+  }
+  const sheets = [];
+  for (const s of byTag(parse(wbXml), 'sheet')) {
+    const rid = s.getAttributeNS(NS_R, 'id') || s.getAttribute('r:id');
+    const x = await readText(rels.get(rid));
+    sheets.push({ name: s.getAttribute('name'), state: s.getAttribute('state') || 'visible', rows: x ? readSheetRows(parse(x), sst, dateStyle) : new Map() });
+  }
+  return { sheets };
+}
+
+
+/* =====================================================================
+   9) PANEL B – EXCEL → XML
+   ===================================================================== */
+let book = null, builds = [], selected = new Set();
+const sayB = t => { $('msgB').textContent = t; };
+const cellStr = c => (c ? String(c.v) : '');
+
+function headerOf(sheet) {
+  for (let r = 1; r <= 5; r++) {
+    const cells = sheet.rows.get(r); if (!cells) continue;
+    const list = [...cells].map(([col, c]) => ({ col, text: String(c.v).trim() })).filter(h => h.text).sort((a, b) => a.col - b.col);
+    if (!list.some(h => h.text.toLowerCase() === 'recipe file name')) continue;
+    const exact = new Map(), lower = new Map();
+    list.forEach(h => { if (!exact.has(h.text)) exact.set(h.text, h.col); if (!lower.has(h.text.toLowerCase())) lower.set(h.text.toLowerCase(), h.col); });
+    return { row: r, list, exact, lower };
+  }
+  return null;
+}
+function classify(bk) {
+  const out = { master: null, data: [], source: null, other: [] };
+  const isDetail = sh => sh.header.lower.has(low(LAYOUT_COL)) && sh.header.lower.has(low(FOLDER_REF));
+  for (const sh of bk.sheets) {
+    const H = headerOf(sh); if (!H) { if (sh.rows.size) out.other.push(sh.name); continue; } sh.header = H;
+    if (H.list.some(h => /^XML Source \(base64\)/i.test(h.text))) out.source = sh;
+    else if (H.lower.has('packaging line')) { if (!out.master) out.master = sh; else out.other.push(sh.name); }
+    else out.data.push(sh);
+  }
+  if (out.data.some(isDetail)) {   // files from older versions have one sheet per layout instead
+    out.data.filter(sh => !isDetail(sh)).forEach(sh => out.other.push(sh.name)); out.data = out.data.filter(isDetail);
+  }
+  return out;
+}
+// The same file name can be used on two packaging lines, so recipes are kept as
+// "file name -> list of recipes" and told apart by their "No.".
+function pushTo(map, name, entry) { const k = low(name); if (!map.has(k)) map.set(k, []); map.get(k).push(entry); }
+function readSources(sh) {
+  const map = new Map(), H = sh.header, col = n => H.lower.get(n), bcol = col('bytes'), ncol = col('no.'), kcol = col('kind'), lcol = col(low(LAYOUT_COL)) || col('layout sheet');
+  const parts = H.list.filter(h => /^XML Source \(base64\)/i.test(h.text)).sort((a, b) => parseInt(a.text.replace(/\D+/g, ''), 10) - parseInt(b.text.replace(/\D+/g, ''), 10));
+  for (const [rn, cells] of sh.rows) {
+    if (rn <= H.row) continue;
+    const name = cellStr(cells.get(col('recipe file name'))).trim(); if (!name) continue;
+    let bytes = null, damaged = false;
+    try { bytes = b64ToBytes(parts.map(p => cellStr(cells.get(p.col))).join('')); const want = parseInt(cellStr(cells.get(bcol)), 10); if (!isNaN(want) && want !== bytes.length) damaged = true; }
+    catch (e) { damaged = true; }
+    const kind = /^new, layout from (.*)$/i.exec(cellStr(cells.get(kcol)).trim());   // recipe that was added in Excel
+    pushTo(map, name, { fileName: name, no: cellStr(cells.get(ncol)).trim(), bytes, damaged, layout: cellStr(cells.get(lcol)).trim(), template: !!kind, layoutFrom: kind ? kind[1] : name });
+  }
+  return map;
+}
+function readMaster(sh) {
+  const map = new Map(); if (!sh) return map;
+  const H = sh.header, fcol = H.lower.get('recipe file name'), ncol = H.lower.get('no.');
+  for (const [rn, cells] of sh.rows) {
+    if (rn <= H.row) continue;
+    const name = cellStr(cells.get(fcol)).trim(); if (!name) continue;
+    const vals = new Map(); H.list.forEach(h => { if (!vals.has(h.text.toLowerCase())) vals.set(h.text.toLowerCase(), cellStr(cells.get(h.col))); });
+    pushTo(map, name, { fileName: name, no: cellStr(cells.get(ncol)).trim(), row: rn, vals, used: false });
+  }
+  return map;
+}
+// Which stored original belongs to this row? Same No. first, otherwise the only one left over.
+function findSource(list, no, claimed) {
+  if (!list) return {};
+  const exact = list.find(e => e.no && e.no === no); if (exact) return { src: exact };
+  const free = list.filter(e => !e.no || !claimed.has(e.no + '|' + low(e.fileName)));
+  if (free.length === 1) return { src: free[0] };
+  if (free.length === 0) return { copyOf: list[0] };      // a second row with this name = a new recipe for another line
+  return { unclear: true };
+}
+const segSafe = s => s.replace(/[\\/:*?"<>|]+/g, '-').replace(/^\.+/, '').trim();
+function folderOf(m) {
+  const parts = ['packaging line', 'recipe category', 'product family'].map(k => (m.get(k) || '').trim()).filter(Boolean).map(segSafe).filter(Boolean);
+  if (parts.length) return parts.join('/');
+  const rel = (m.get('relative file path') || '').trim();   // older master lists
+  return rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')).split('/').map(segSafe).filter(Boolean).join('/') : '';
+}
+
+function cellValue(c, cur, res, key, hints) {
+  if (!c) return '';
+  if (c.serial !== undefined && !isNaN(c.serial)) {
+    const v = formatLike(cur, serialToDate(c.serial), hints, true);
+    res.warnings.push(`Excel stored “${key}” as a date number. It was written as “${v}” – please check it.`);
+    return v;
+  }
+  if (c.err) res.warnings.push(`“${key}” holds the Excel error ${c.v}; it was written as it is.`);
+  return String(c.v);
+}
+
+// A column the recipe's XML does not have: add it as a new item, cloned from a neighbour item.
+// meta = { name, idx, base, comp } when another recipe already has this column, so the real field name and its component are known.
+function addItem(desc, header, value, now, hints, headerList, meta) {
+  let scope = desc.root, comp = null, rest = header;
+  if (desc.multi) {
+    const k = header.indexOf(' › ');   // the long column name of older files carries the component; a short name needs meta
+    const label = k >= 0 ? header.slice(0, k) : meta && meta.comp; if (!label) return false;
+    comp = desc.comps.find(c => c.label === label); if (!comp) return false;
+    scope = comp.el; if (k >= 0) rest = header.slice(k + 3);
+  } else if (desc.comps.length === 1) { comp = desc.comps[0]; scope = comp.el; }
+  if (rest.includes(' @') || rest.includes(' › ')) return false;
+  const m = /^(.*?)(?: \[(\d+)\])?$/.exec(rest);
+  const name = meta ? meta.name : m[1], idx = meta ? (meta.idx && meta.idx !== '0' ? meta.idx : undefined) : m[2];
+  if (meta) {   // "X (3)" is the 3rd field named X: it can only be added when this recipe has exactly two already
+    const nth = header === meta.base ? 1 : parseInt((/ \((\d+)\)$/.exec(header) || [])[1], 10);
+    if (desc.fields.filter(f => f.base === meta.base || f.longBase === meta.base).length !== nth - 1) return false;
+  }
+  const siblings = kids(scope).filter(isItem);
+  const tpl = siblings.find(s => itemName(s) === name) || siblings[siblings.length - 1];
+  if (!tpl || !findAttr(tpl, NAME_ATTRS) || (idx && !findAttr(tpl, SUBINDEX_ATTRS))) return false;
+  const it = structuredClone(tpl);
+  setAttr(it, findAttr(it, NAME_ATTRS).name, name);
+  const ix = findAttr(it, SUBINDEX_ATTRS); if (ix) setAttr(it, ix.name, idx || '0');
+  const ord = findAttr(it, ORDER_ATTRS);
+  if (ord) { const nums = siblings.map(s => parseInt((findAttr(s, ORDER_ATTRS) || {}).value, 10)).filter(n => !isNaN(n)); setAttr(it, ord.name, String(nums.length ? Math.max(...nums) + 1 : 0)); }
+  let valueLeaf = null;
+  for (const l of kids(it)) {
+    const U = up(l.name);
+    if (VALUE_LEAVES.includes(U) && !valueLeaf) { valueLeaf = l; setText(l, value); }
+    else if (META_LEAVES.includes(U)) setText(l, formatLike(textOf(l), now, hints));
+    else setText(l, '');
+  }
+  if (!valueLeaf) return false;
+  let anchor = null;
+  if (!ord) {   // follow the sheet's column order; numbered items always go last
+    const pos = headerList.findIndex(h => h.text === header);
+    for (let i = pos - 1; i >= 0 && !anchor; i--) { const f = desc.fields.find(f => (f.key === headerList[i].text || f.long === headerList[i].text) && f.item && f.item.scope === scope); if (f) anchor = f.item.el; }
+  }
+  insertAfter(scope, anchor || siblings[siblings.length - 1], it);
+  const info = { el: it, scope, comp: comp ? comp.label : null, label: rest, name };
+  desc.items.push(info);
+  const base = meta ? meta.base : header;
+  desc.fields.push({ key: header, base, long: header, longBase: base, kind: 'text', el: valueLeaf, comp: info.comp, item: info });
+  return true;
+}
+
+function buildOne(res, ctx) {
+  const { H, cells, src, base, now, opts } = ctx;
+  try {
+    const isNew = !src || src.template, from = src || base;
+    if (!from) throw new Error('New recipe, but this sheet has no existing recipe to copy the XML layout from.');
+    if (!from.bytes || from.damaged) throw new Error(`The stored original of ${from.fileName} in the hidden “XML Source” sheet is damaged.`);
+    const { text, enc } = decodeBytes(from.bytes);
+    const tree = parseRaw(text), desc = describeRecipe(tree.root), hints = dateHints(tree.root);
+    const lay = layoutOf(desc), before = isNew ? null : summarize(desc);
+    res.layout = from.layout || lay.base; res.cfg = { cfgSig: lay.sig, cfgBase: lay.base, cfgN: lay.n };
+    const lcol = H.lower.get(low(LAYOUT_COL)), typed = lcol ? cellStr(cells.get(lcol)).trim() : '';
+    if (!isNew && typed && ![layoutKey(res.layout), ...layoutSpellings(lay)].includes(layoutKey(typed))) res.warnings.push(`“${LAYOUT_COL}” was changed to “${typed}”, but an existing recipe keeps its own layout (“${res.layout}”).`);
+    // the cell of a field: under its column name, or under the long name that older versions of this app wrote.
+    // undefined = the sheet has no such column, null = the cell is blank
+    const cellOf = f => {
+      let found = false;
+      for (const k of f.long !== f.key ? [f.long, f.key] : [f.key]) {
+        const col = H.exact.get(k); if (col === undefined) continue;
+        found = true; const c = cells.get(col); if (c) return c;
+      }
+      return found ? null : undefined;
+    };
+    const missing = [], noResult = [], kept = [], blank = [];
+
+    for (const f of desc.fields) {
+      const c = cellOf(f), cur = getVal(f);
+      if (c === undefined || (c && c.noResult)) { (c ? noResult : missing).push(f.key); if (isNew && (f.item || f.parentItem)) setVal(f, ''); continue; }
+      let v = cellValue(c, cur, res, f.key, hints);
+      // A new row typed by hand: attributes such as PROCESS_STEP="NESTA" belong to the layout, so a blank cell keeps them
+      if (isNew && v === '' && f.kind === 'attr' && cur !== '') { kept.push(`${f.key} = ${cur}`); continue; }
+      if (isNew && v === '' && f.kind === 'text' && !f.item && !f.parentItem && cur.trim()) {
+        if (!isTimestamp(cur)) { if (up(f.el.name) !== 'ASSEMBLY_NUMBER') blank.push(`${f.key} (the copied recipe has ${cur.trim()})`); }
+        else if (!opts.forList) { v = formatLike(cur, now, hints); res.notes.push(`${f.key} set to ${v}`); }
+      }
+      if (v !== cur && shownValue(v) !== shownValue(cur) && oneBreak(v) !== oneBreak(cur)) { setVal(f, v); if (!isNew) res.changes.push({ key: f.key, from: cur, to: v }); }
+    }
+    if (isNew) {   // new recipe: creation dates inside each item = now
+      const done = new Set();
+      for (const it of desc.items) { if (done.has(it.el)) continue; done.add(it.el); for (const l of kids(it.el)) if (META_LEAVES.includes(up(l.name))) setText(l, formatLike(textOf(l), now, hints)); }
+    }
+    const known = new Set(desc.fields.flatMap(f => [f.key, f.long])), leftover = [];
+    for (const h of H.list) {
+      if ([ 'no.', 'recipe file name', low(FOLDER_REF), low(LAYOUT_COL)].includes(low(h.text)) || known.has(h.text) || H.exact.get(h.text) !== h.col) continue;
+      const c = cells.get(h.col); if (!c || c.noResult) continue;
+      const v = cellValue(c, '', res, h.text, hints); if (!v.trim()) continue;
+      // a value in a column this recipe's XML does not have (a grey cell)
+      const col = ctx.columnInfo ? ctx.columnInfo(h.text, lay.fam) : {};
+      if (!col.plain && addItem(desc, h.text, v, now, hints, H.list, col.meta)) {
+        if (!isNew) res.changes.push({ key: h.text, from: '(not in XML)', to: v });
+        res.warnings.push(`Added the field “${h.text}”, which the original XML did not have.`);
+      } else {
+        res.warnings.push(col.plain ? `“${h.text}” belongs to another kind of recipe. This recipe's XML has no such field, so the value was ignored.`
+          : `“${h.text}” has a value, but this recipe's XML has no place for it, so it was ignored.`);
+        leftover.push([h.text, v]);
+      }
+    }
+    if (blank.length && !opts.forList) res.warnings.push(`Blank in this new recipe: ${blank.join(', ')}. Type the value if the machine needs it.`);
+    if (kept.length && !opts.forList) res.notes.push(`Blank in the sheet, so kept from the copied layout: ${kept.join(', ')}`);
+    if (noResult.length) res.warnings.push(`${noResult.slice(0, 4).map(k => `“${k}”`).join(', ')}${noResult.length > 4 ? '…' : ''} ${noResult.length === 1 ? 'holds a formula' : 'hold formulas'} with no saved result, so ${isNew ? 'the value was left blank' : 'the original value was kept'}. Open the file in Excel and save it, or type the value.`);
+    if (missing.length) res.warnings.push(`${missing.length} field(s) have no column in the sheet${isNew ? '' : ', so the original values were kept'}: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''}`);
+    if (!isNew && res.changes.length && opts.stamp) {
+      for (const f of desc.fields) {
+        if (f.kind !== 'text' || f.item || f.parentItem || !/UPDATED/i.test(f.el.name) || res.changes.some(c => c.key === f.key)) continue;
+        const cur = getVal(f), v = formatLike(cur, now, hints); setVal(f, v); res.changes.push({ key: f.key, from: cur, to: v, auto: true });
+      }
+    }
+
+    const signed = signatures(tree);
+    if (signed.length && isNew) {   // a signature belongs to the recipe it was made for
+      signed.forEach(c => { const i = tree.doc.children.indexOf(c), next = tree.doc.children[i + 1]; tree.doc.children.splice(i, next && next.type === 'text' && !next.raw.trim() ? 2 : 1); });
+      res.sign = true; res.warnings.push('This kind of recipe is normally signed ([SCS] HashedCode). The new file has no signature yet, so sign it before you use it on the machine.');
+    } else if (signed.length && res.changes.length) {
+      res.sign = true; res.warnings.push('This recipe is signed ([SCS] HashedCode). Its values changed, so the old code no longer matches and the machine may refuse it. Sign the file again before you use it.');
+    }
+
+    if (!isNew && !res.changes.length) { res.status = 'identical'; res.bytes = src.bytes; res.srcText = text; res.outText = text; }
+    else {
+      let out = serialize(tree.doc);
+      if (enc.cannotWrite) {   // the file is saved as UTF-8, so its first line must say UTF-8 too
+        out = out.replace(/^(\uFEFF?\s*<\?xml[^>]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1$2UTF-8$2');
+        res.warnings.push(`This file was stored as ${enc.name}, which this app cannot write. It was saved as UTF-8 instead, and its first line now says so.`);
+      }
+      const chk = new DOMParser().parseFromString(out.replace(/^\uFEFF?\s*<\?xml[^?]*\?>/, ''), 'application/xml');
+      if (chk.getElementsByTagName('parsererror').length) throw new Error('The rebuilt XML is not valid, so this recipe was not written.');
+      res.bytes = encodeText(out, enc); res.outText = out; res.srcText = isNew ? null : text;
+      res.status = isNew ? 'new' : 'changed';
+      if (isNew) res.notes.unshift(`XML layout copied from ${from.layoutFrom || from.fileName}; creation dates set to now.`);
+    }
+
+    if (ctx.renamedFrom && !isNew) {   // same recipe under a new file name
+      if (res.status === 'identical') { res.status = 'changed'; res.notes.unshift('Only the file name is new. The XML inside is unchanged.'); }
+      res.changes.unshift({ key: 'Recipe File Name', from: ctx.renamedFrom, to: res.fileName });
+    }
+
+    const asm = desc.fields.find(f => f.kind === 'text' && !f.comp && !f.item && up(f.el.name) === 'ASSEMBLY_NUMBER');
+    if (asm && !getVal(asm).trim()) res.warnings.push('ASSEMBLY_NUMBER is empty.');
+    if (asm && ctx.renamedFrom && !isNew) {   // the old file was named after its assembly number, the new one is not
+      const stem = n => low(n.replace(/\.xml$/i, '').trim()), a = getVal(asm).trim();
+      if (a && stem(ctx.renamedFrom) === low(a) && stem(res.fileName) !== low(a)) res.warnings.push(`The file has a new name, but ASSEMBLY_NUMBER inside is still “${a}”. Change it on sheet “${res.sheet}” if this recipe is for another assembly.`);
+    }
+
+    // Master Recipe List cross-check (it is a summary only)
+    if (ctx.master) {
+      const after = summarize(desc), stale = [];
+      for (const col of SUMMARY) {
+        if (col.manual || col.key === 'no' || col.key === 'fileName' || !ctx.master.has(col.header.toLowerCase())) continue;
+        const mv = ctx.master.get(col.header.toLowerCase()).trim(), xv = (after[col.key] || '').trim();
+        if (mv === xv || (isNew && mv === '')) continue;
+        if (before && mv === (before[col.key] || '').trim()) stale.push(col.header);
+        else res.warnings.push(`${col.header} was changed in the Master Recipe List (“${mv || 'blank'}”), but that sheet is only a summary. The XML uses “${xv || 'blank'}” from sheet “${res.sheet}”.`);
+      }
+      if (stale.length) res.notes.push(`Master Recipe List still shows the old ${stale.join(', ')}.`);
+    }
+    if (opts.forList) {   // values for the list on the "XML → Excel" tab; the original XML is kept with them
+      const at = f => Math.min(1e9, ...[f.key, f.long].map(k => H.exact.get(k)).filter(c => c !== undefined));
+      res.list = { ...summarize(desc), fields: desc.fields.slice().sort((a, b) => at(a) - at(b)).map(fieldCell).concat(leftover),
+        cfgSig: lay.sig, cfgBase: lay.base, cfgN: lay.n, bytes: from.bytes, kind: isNew ? 'template' : 'original', layoutFrom: isNew ? from.layoutFrom || from.fileName : '', edited: res.changes.length };
+      return;
+    }
+    res.folder = !opts.folders ? '' : ctx.master ? folderOf(ctx.master) : res.folderRef.split('/').map(segSafe).filter(Boolean).join('/');
+    if (opts.folders && !res.folder) res.notes.push('No Packaging Line, Recipe Category or Product Family, so it is saved without a folder.');
+    let out = res.fileName.replace(/[\\/:*?"<>|]/g, '_');
+    if (out !== res.fileName) res.warnings.push('Characters not allowed in file names were replaced by “_”.');
+    if (!/\.xml$/i.test(out)) out += '.xml';
+    res.outName = out;
+  } catch (e) { res.status = 'error'; res.error = e.message || String(e); }
+}
+
+// Reads every recipe row of a workbook made by this tool.
+//   opts.folders / opts.stamp : options of the "Excel → XML" tab
+//   opts.forList              : only read the values, to continue the list on the "XML → Excel" tab
+function scanWorkbook(bk, opts) {
+  const out = { problems: [], builds: [], masterOnly: [], otherSheets: [], master: null };
+  const now = new Date();
+  const { master, data, source, other } = classify(bk);
+  out.master = master; out.otherSheets = other;
+  if (!data.length) {
+    out.problems.push(master
+      ? 'This workbook only has the Master Recipe List. That summary does not hold every XML field, so working XML files cannot be built from it. Make the Excel file from your XML files with the “XML → Excel” tab, then use that file.'
+      : 'No recipe sheets were found. Please use an Excel file made with the “XML → Excel” tab.');
+    return out;
+  }
+  if (!source) { out.problems.push('The hidden “XML Source” sheet is missing. It holds the exact XML layout of every recipe, so nothing can be built without it. Make the Excel file again with the “XML → Excel” tab.'); return out; }
+  const sources = readSources(source), masterInfo = readMaster(master), taken = new Map();
+
+  const lines = [], claimed = new Set();
+  for (const sh of data) {
+    const H = sh.header, fcol = H.lower.get('recipe file name'), nocol = H.lower.get('no.');
+    for (const [rn, cells] of [...sh.rows].sort((a, b) => a[0] - b[0])) {
+      if (rn <= H.row) continue;
+      const fileName = cellStr(cells.get(fcol)).trim(), no = cellStr(cells.get(nocol)).trim();
+      if (!fileName && ![...cells.keys()].some(c => c !== nocol)) continue;     // blank row
+      lines.push({ sh, H, rn, cells, fileName, no }); claimed.add(no + '|' + low(fileName));
+    }
+  }
+  // For new rows: every XML structure in this file, with one example recipe to copy.
+  // Machines can share a name (there are several kinds of "NESTA"), so the structure decides, not the name.
+  let layouts = null;
+  const allLayouts = () => {
+    if (layouts) return layouts;
+    const bySig = new Map();
+    for (const l of lines) {
+      const src = findSource(sources.get(low(l.fileName)), l.no, claimed).src;
+      if (!src || !src.bytes || src.damaged) continue;
+      try {
+        const d = describeRecipe(parseRaw(decodeBytes(src.bytes).text).root), lay = layoutOf(d);
+        if (!bySig.has(lay.sig)) bySig.set(lay.sig, { ...lay, cfgSig: lay.sig, cfgBase: lay.base, cfgN: lay.n, src, eg: src.fileName, keys: new Set(d.fields.flatMap(f => [f.key, f.long])), sheets: new Set(), written: new Set() });
+        const g = bySig.get(lay.sig); g.sheets.add(l.sh); if (src.layout) g.written.add(src.layout);
+      } catch (e) { /* reported on its own row */ }
+    }
+    layouts = [...bySig.values()];
+    const names = layoutNames(layouts);
+    // use the name that is written in the file, as long as it means one structure only
+    layouts.forEach(g => { const w = [...g.written]; g.label = w.length === 1 && !isLongName(w[0]) && layouts.filter(o => o.written.has(w[0])).length === 1 ? w[0] : names.get(g.sig); });
+    return layouts;
+  };
+  const chooseLayout = (l, copyOf) => {
+    const all = allLayouts(), list = arr => arr.map(x => `“${x.label}” (like ${x.eg})`).join(', ');
+    if (!all.length) return { error: 'New recipe, but this workbook has no existing recipe to copy the XML layout from.' };
+    const lc = l.H.lower.get(low(LAYOUT_COL)), typed = lc ? cellStr(l.cells.get(lc)).trim() : '';
+    let left = all;
+    if (typed) {
+      // the name as shown, else as written in this file, else the long or short spelling with its field count, else the machine name alone
+      const t = layoutKey(typed), tries = [x => layoutKey(x.label) === t, x => [...x.written].some(w => layoutKey(w) === t), x => layoutSpellings(x).slice(2).includes(t), x => layoutSpellings(x).slice(0, 2).includes(t)];
+      left = []; for (const test of tries) { left = all.filter(test); if (left.length) break; }
+      if (!left.length) return { error: `New recipe, but “${typed}” in the “${LAYOUT_COL}” column is not in this file. Use one of: ${list(all)}.` };
+    } else if (copyOf) return { src: copyOf };
+    if (left.length > 1) { const same = left.filter(x => x.sheets.has(l.sh)); if (same.length) left = same; }
+    if (left.length > 1) {   // the layout that has a place for most of the typed values
+      const vals = l.H.list.filter(h => cellStr(l.cells.get(h.col)).trim()).map(h => h.text);
+      const score = left.map(x => ({ x, n: vals.filter(v => x.keys.has(v)).length })), best = Math.max(...score.map(s => s.n));
+      left = score.filter(s => s.n === best).map(s => s.x);
+    }
+    if (left.length > 1) {   // still equal: the machine name typed in the COMPONENT column
+      const step = l.H.list.find(h => /@(PROCESS_STEP|COMPONENT_CLASS)$/i.test(h.text) && cellStr(l.cells.get(h.col)).trim()), named = step && left.filter(x => [low(x.base), low(x.tech)].includes(low(cellStr(l.cells.get(step.col)))));
+      if (named && named.length === 1) left = named;
+    }
+    return left.length === 1 ? { src: left[0].src } : { error: `New recipe, but it is not clear which XML layout it needs. Type one of these in the “${LAYOUT_COL}” column: ${list(left)}.` };
+  };
+
+  // What each column means, read from every recipe stored in this file. Only worked out when a row has a
+  // value in a column that its own XML does not have (a grey cell).
+  let colInfo = null;
+  const columnInfo = (key, fam) => {
+    if (!colInfo) {
+      colInfo = new Map();   // column -> { items: family -> { name, idx, base }, plain: it is an element or attribute somewhere }
+      for (const list of sources.values()) for (const s of list) {
+        if (!s.bytes || s.damaged) continue;
+        try {
+          const d = describeRecipe(parseRaw(decodeBytes(s.bytes).text).root), f0 = layoutOf(d).fam;
+          for (const f of d.fields) for (const [key, base] of f.long !== f.key ? [[f.key, f.base], [f.long, f.longBase]] : [[f.key, f.base]]) {
+            if (!colInfo.has(key)) colInfo.set(key, { items: new Map(), plain: false });
+            const e = colInfo.get(key);
+            if (f.kind === 'text' && f.item && !f.parentItem) { const ix = findAttr(f.item.el, SUBINDEX_ATTRS); e.items.set(f0, { name: f.item.name, idx: ix ? ix.value.trim() : '', base, comp: f.comp }); }
+            else e.plain = true;
+          }
+        } catch (e) { /* reported on its own row */ }
+      }
+    }
+    const e = colInfo.get(key);
+    if (!e) return {};                                               // a column the user made: the header is the field name
+    if (e.items.has(fam)) return { meta: e.items.get(fam) };         // the same kind of recipe has this field
+    return e.plain ? { plain: true } : { meta: e.items.values().next().value };
+  };
+  const byNo = new Map();   // No. -> stored recipes, to notice a renamed file
+  const lineNames = new Set(lines.map(l => low(l.fileName))), masterByNo = new Map();   // to notice a file renamed on the Master Recipe List only
+  for (const list of masterInfo.values()) for (const e of list) if (e.no) { if (!masterByNo.has(e.no)) masterByNo.set(e.no, []); masterByNo.get(e.no).push(e); }
+  for (const list of sources.values()) for (const s of list) if (s.no) { if (!byNo.has(s.no)) byNo.set(s.no, []); byNo.get(s.no).push(s); }
+
+  for (const line of lines) {
+    const { sh, H, rn, cells, fileName, no } = line;
+    const res = { id: out.builds.length + 1, sheet: sh.name, row: rn, fileName, changes: [], warnings: [], notes: [] };
+    out.builds.push(res);
+    const stop = msg => { res.status = 'error'; res.error = msg; };
+    if (!fileName) { stop('Recipe File Name is empty.'); continue; }
+    const k = low(fileName), hit = findSource(sources.get(k), no, claimed);
+    if (hit.unclear) { stop('This file name is used by more than one recipe, and the “No.” does not match any of them. Put back the original No. from the Master Recipe List.'); continue; }
+    // The row kept its No. but has a file name that no stored recipe has: the recipe was renamed
+    let renamed = null;
+    if (!hit.src && !hit.copyOf && no) { const old = byNo.get(no) || []; if (old.length === 1 && !claimed.has(no + '|' + low(old[0].fileName))) renamed = old[0]; }
+    const src = hit.src || renamed;
+    const ref = H.lower.get(low(FOLDER_REF)); res.folderRef = ref ? cellStr(cells.get(ref)).trim() : '';
+    const key = src || `${no}|${k}|${low(res.folderRef)}`;
+    if (taken.has(key)) {
+      stop(src ? `Same file name and No. as ${taken.get(key)}. For a new recipe, type a new file name. For the same name on another packaging line, clear the “No.” cell.`
+        : `Same file name and folder as ${taken.get(key)}. For another packaging line, type its folder in the “${FOLDER_REF}” column, for example “CD8 / Bulk Pack / 3HZxx”.`);
+      continue;
+    }
+    taken.set(key, `row ${rn} on “${sh.name}”`);
+
+    const mlist = masterInfo.get(k) || [];
+    let m = mlist.find(e => e.no && e.no === no) || (mlist.length === 1 && !hit.copyOf ? mlist[0] : null);
+    if (!m && renamed) m = (masterInfo.get(low(renamed.fileName)) || []).find(e => e.no === no) || null;   // the master sheet may still show the old name
+    let renamedFrom = renamed ? renamed.fileName : '';
+    if (!m && no) {   // the Master Recipe List has this No. under a file name that is on no recipe row
+      const alt = (masterByNo.get(no) || []).filter(e => !e.used && !lineNames.has(low(e.fileName)));
+      if (alt.length === 1) {
+        m = alt[0];
+        if (hit.src) { renamedFrom = fileName; res.fileName = m.fileName; res.notes.push(`File name taken from the Master Recipe List (row ${m.row}).`); }   // renamed there only
+        else res.warnings.push(`The Master Recipe List shows “${m.fileName}” for No. ${no}. The file name on sheet “${sh.name}” was used.`);
+      }
+    }
+    if (m) { m.used = true; res.masterVals = m.vals; res.masterRow = m.row; }
+    if (hit.copyOf) res.warnings.push(`This file name is already used by recipe No. ${hit.copyOf.no || '?'}. The row was read as a new recipe for another packaging line.`);
+    let base = null;
+    if (!src) { const c = chooseLayout(line, hit.copyOf); if (c.error) { stop(c.error); continue; } base = c.src; }
+    buildOne(res, { H, cells, src, base, now, opts, master: m ? m.vals : null, columnInfo, renamedFrom });
+  }
+  for (const list of masterInfo.values()) for (const e of list) if (!e.used) out.masterOnly.push(e.fileName);
+  // files made before the plain machine names still carry the long ones: show today's names
+  const today = layoutNames(out.builds.filter(b => b.cfg).map(b => b.cfg));
+  for (const b of out.builds) if (b.cfg && b.layout && isLongName(b.layout)) b.layout = today.get(b.cfg.cfgSig);
+
+  // every XML needs its own place in the ZIP
+  const paths = new Map();
+  for (const b of out.builds) {
+    if (b.status === 'error' || opts.forList) continue;
+    const want = (b.folder ? b.folder + '/' : '') + b.outName; let p = want, n = 2;
+    while (paths.has(p.toLowerCase())) p = want.replace(/(\.xml)?$/i, ` (${n++})$1`);
+    if (p !== want) b.warnings.push(`Same folder and file name as ${paths.get(want.toLowerCase())}, so it is saved as “${p.split('/').pop()}”. Give one of them another folder in the Master Recipe List.`);
+    paths.set(p.toLowerCase(), `row ${b.row} on “${b.sheet}”`); b.outPath = p;
+  }
+  if (!out.builds.length) out.problems.push('The recipe sheets have no rows.');
+  return out;
+}
+function buildAll() {
+  builds = []; if (!book) return [];
+  const scan = scanWorkbook(book, { folders: $('optFolders').checked, stamp: $('optStamp').checked });
+  builds = scan.builds;
+  if (!scan.problems.length && scan.masterOnly.length) scan.problems.push(`${plural(scan.masterOnly.length, 'row')} on the Master Recipe List ${scan.masterOnly.length === 1 ? 'has' : 'have'} no row on the “${DETAIL_SHEET}” sheet, so no XML is made for: ${scan.masterOnly.slice(0, 5).join(', ')}${scan.masterOnly.length > 5 ? '…' : ''}.`);
+  return scan.problems;
+}
+
+function rebuild(keepSelection) {
+  const old = keepSelection ? new Map(builds.map(b => [b.sheet + '|' + b.row, selected.has(b.id)])) : null;
+  const problems = buildAll();
+  selected = new Set(builds.filter(b => b.status !== 'error' && (!old || old.get(b.sheet + '|' + b.row) !== false)).map(b => b.id));
+  $('problemsB').hidden = !problems.length;
+  $('problemsB').innerHTML = problems.map(esc).join('<br>');
+  renderB();
+}
+
+async function loadBook(file) {
+  if (!file) return;
+  if (!/\.xls[xm]$/i.test(file.name)) { sayB('Please choose an .xlsx file.'); return; }
+  sayB(`Reading ${file.name}…`);
+  try {
+    book = await readXlsx(new Uint8Array(await file.arrayBuffer()));
+    $('bookName').textContent = file.name;
+    rebuild(false);
+    const c = count();
+    sayB(`${builds.length} recipe row(s) checked: ${c.changed} changed, ${c.new} new, ${c.identical} identical, ${c.error} error(s).${builds.some(b => b.sign) ? ` ${plural(builds.filter(b => b.sign).length, 'recipe')} must be signed again before use.` : ''}`);
+  } catch (e) { book = null; builds = []; $('problemsB').hidden = false; $('problemsB').textContent = e.message || String(e); renderB(); sayB(''); }
+}
+wireDrop($('dropB'), dt => loadBook(dt.files[0]));
+$('pickBook').addEventListener('click', () => $('bookInput').click());
+$('bookInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; loadBook(f); });
+['optFolders', 'optStamp'].forEach(id => $(id).addEventListener('change', () => { if (book) rebuild(true); }));
+
+const count = () => { const c = { changed: 0, new: 0, identical: 0, error: 0 }; builds.forEach(b => c[b.status]++); return c; };
+const STATUS = { identical: 'IDENTICAL', changed: 'CHANGED', new: 'NEW', error: 'ERROR' };
+function visibleB(b) {
+  const f = $('filterB').value;
+  if (f === 'all') return true;
+  if (f === 'cn') return b.status === 'changed' || b.status === 'new';
+  if (f === 'problems') return b.status === 'error' || b.warnings.length > 0;
+  return b.status === f;
+}
+function detailsHtml(b) {
+  if (b.status === 'error') return `<div class="errline">${esc(b.error)}</div>`;
+  let h = '';
+  if (b.changes.length) {
+    h += '<div class="chg">' + b.changes.slice(0, 4).map(c => `<div><span class="k">${esc(c.key)}</span>: <del>${esc(c.from) || '∅'}</del> → <ins>${esc(c.to) || '∅'}</ins>${c.auto ? ' <span class="sub">(auto)</span>' : ''}</div>`).join('') +
+      (b.changes.length > 4 ? `<div class="sub">+ ${b.changes.length - 4} more – click the eye to see all</div>` : '') + '</div>';
+  } else if (b.status === 'identical') h += '<div class="noteline">No changes – the original file is written back byte-for-byte.</div>';
+  h += b.notes.map(n => `<div class="noteline">${esc(n)}</div>`).join('');
+  h += b.warnings.map(w => `<div class="warnline">⚠ ${esc(w)}</div>`).join('');
+  return h;
+}
+function renderB() {
+  const c = count();
+  $('nChanged').textContent = c.changed; $('nNew').textContent = c.new; $('nSame').textContent = c.identical; $('nErr').textContent = c.error;
+  $('workB').hidden = builds.length === 0;
+  let shown = 0;
+  $('bodyB').innerHTML = builds.map(b => {
+    const vis = visibleB(b); if (vis) shown++;
+    const ok = b.status !== 'error';
+    return `<tr data-id="${b.id}"${vis ? '' : ' hidden'}>
+      <td class="x"><input type="checkbox" class="chk" data-sel="${b.id}" ${selected.has(b.id) ? 'checked' : ''} ${ok ? '' : 'disabled'} aria-label="Select ${esc(b.fileName)}"></td>
+      <td><span class="badge b-${b.status}">${STATUS[b.status]}</span></td>
+      <td><b>${esc(b.fileName || '(no name)')}</b><div class="sub">${esc(b.layout || b.sheet)} · row ${b.row}</div></td>
+      <td>${b.folder ? esc(b.folder) : '<span class="sub">–</span>'}</td>
+      <td class="details">${detailsHtml(b)}</td>
+      <td class="x">${ok ? `<button class="iconbtn" type="button" data-view="${b.id}" title="View XML" aria-label="View XML of ${esc(b.fileName)}">${ICON.eye}</button>` : ''}</td>
+      <td class="x">${ok ? `<button class="iconbtn" type="button" data-save="${b.id}" title="Download this XML" aria-label="Download ${esc(b.fileName)}">${ICON.down}</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+  $('noMatchB').hidden = shown > 0 || !builds.length;
+  updateSel();
+}
+function updateSel() {
+  const n = builds.filter(b => selected.has(b.id)).length;
+  $('selInfo').textContent = `${n} selected`;
+  $('downloadB').disabled = n === 0;
+  $('downloadB').querySelector('span').textContent = `Download ${n} file${n === 1 ? '' : 's'} (.zip)`;
+  const vis = builds.filter(b => visibleB(b) && b.status !== 'error');
+  $('chkAll').checked = vis.length > 0 && vis.every(b => selected.has(b.id));
+}
+$('filterB').addEventListener('change', renderB);
+$('selShown').addEventListener('click', () => { builds.forEach(b => { if (visibleB(b) && b.status !== 'error') selected.add(b.id); }); renderB(); });
+$('selNone').addEventListener('click', () => { selected.clear(); renderB(); });
+$('chkAll').addEventListener('change', e => { builds.forEach(b => { if (visibleB(b) && b.status !== 'error') { if (e.target.checked) selected.add(b.id); else selected.delete(b.id); } }); renderB(); });
+$('bodyB').addEventListener('change', e => { const cb = e.target.closest('input[data-sel]'); if (!cb) return; if (cb.checked) selected.add(+cb.dataset.sel); else selected.delete(+cb.dataset.sel); updateSel(); });
+$('bodyB').addEventListener('click', e => {
+  const v = e.target.closest('button[data-view]'), s = e.target.closest('button[data-save]');
+  if (v) openViewer(builds.find(b => b.id === +v.dataset.view));
+  if (s) { const b = builds.find(x => x.id === +s.dataset.save); saveBlob(new Blob([b.bytes], { type: 'application/xml' }), b.outName); }
+});
+$('downloadB').addEventListener('click', async () => {
+  const list = builds.filter(b => selected.has(b.id) && b.status !== 'error');
+  if (!list.length) return;
+  const entries = list.map(b => [b.outPath, b.bytes]);
+  const blob = await makeZip(entries, 'application/zip');
+  const name = `Recipe_XML_${stamp()}.zip`;
+  saveBlob(blob, name);
+  sayB(`Downloaded ${name} with ${entries.length} XML file(s).`);
+});
+
+// ---- viewer: line-by-line differences ----
+function lineDiff(a, b) {
+  const A = a.split('\n'), B = b.split('\n'), n = A.length, m = B.length;
+  if (n * m > 4e6) return null;
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (A[i] === B[j]) { out.push([' ', A[i]]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push(['-', A[i++]]); else out.push(['+', B[j++]]); }
+  while (i < n) out.push(['-', A[i++]]); while (j < m) out.push(['+', B[j++]]);
+  return out;
+}
+const showLine = s => esc(s.replace(/\r$/, ''));
+let viewing = null;
+function openViewer(b) { viewing = b; $('vTitle').textContent = b.outName; $('vBadge').className = 'badge b-' + b.status; $('vBadge').textContent = STATUS[b.status]; showTab('diff'); $('viewer').hidden = false; $('vClose').focus(); }
+function showTab(which) {
+  const b = viewing; $('vTabDiff').classList.toggle('on', which === 'diff'); $('vTabFull').classList.toggle('on', which === 'full');
+  let html;
+  if (which === 'full' || b.status === 'new') {
+    html = b.outText.split('\n').map(l => `<span class="ln">${showLine(l)}</span>`).join('');
+    if (which === 'diff') html = '<span class="ln gap">New recipe – full XML below.</span>' + html;
+  } else if (b.status === 'identical') html = '<span class="ln gap">No changes. The file is written back exactly as the original (byte-for-byte).</span>';
+  else {
+    const d = lineDiff(b.srcText, b.outText);
+    if (!d) html = '<span class="ln gap">File too large to compare – see Full XML.</span>';
+    else if (!d.some(x => x[0] !== ' ')) html = '<span class="ln gap">The XML inside is unchanged. Only the file name is new.</span>';
+    else {
+      const keep = new Set(); d.forEach((x, i) => { if (x[0] !== ' ') for (let k = i - 3; k <= i + 3; k++) keep.add(k); });
+      let gap = false; html = '';
+      d.forEach((x, i) => {
+        if (!keep.has(i)) { if (!gap) { html += '<span class="ln gap">  …</span>'; gap = true; } return; }
+        gap = false; html += `<span class="ln${x[0] === '+' ? ' add' : x[0] === '-' ? ' del' : ''}">${x[0]} ${showLine(x[1])}</span>`;
+      });
+    }
+  }
+  $('vCode').innerHTML = html;
+}
+$('vTabDiff').addEventListener('click', () => showTab('diff'));
+$('vTabFull').addEventListener('click', () => showTab('full'));
+$('vClose').addEventListener('click', () => { $('viewer').hidden = true; });
+$('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('viewer').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) $('viewer').hidden = true; });
+
+
+/* =====================================================================
+   10) TABS
+   ===================================================================== */
+function switchTab(name) {
+  for (const t of ['A', 'B', 'G']) {
+    const on = t === name;
+    $('tab' + t).classList.toggle('on', on); $('tab' + t).setAttribute('aria-selected', String(on)); $('panel' + t).hidden = !on;
+  }
+}
+['A', 'B', 'G'].forEach(t => $('tab' + t).addEventListener('click', () => switchTab(t)));
+
+
+/* =====================================================================
+   11) GUIDE AND TOUR
+      STEPS is the single list behind both: the tour shows the steps one
+      by one, and the Guide page lists every step that has a "name".
+        part : '0' overview, 'A' XML → Excel, 'B' Excel → XML
+        sel  : what to point at (nothing = card in the middle)
+        name : the button name for the Guide page
+   ===================================================================== */
+const firstRow = (body, sel) => `#${body} tr:not([hidden]) ${sel}`;
+const STEPS = [
+  { part: '0', title: 'Welcome to ZEN- PKG Recipes Tool', text: 'This app puts recipe XML files into one combined Excel file, and turns that Excel file back into working XML files. The tour shows one item at a time. Press Next, or use the ← and → keys.' },
+  { part: '0', tab: 'A', sel: '.seg', title: 'Three pages', text: '“XML → Excel” builds the Excel file. “Excel → XML” makes the files for the machines. “Guide” explains every button, and you can start this tour again there.' },
+
+  { part: 'A', tab: 'A', sel: '#dropA', title: 'Add recipes here', text: 'Drag XML files or a whole folder into this box. Each time you add files, they join the list as a new batch. Earlier batches stay as they are.' },
+  { part: 'A', tab: 'A', sel: '#pickFiles', name: 'Choose XML files', title: 'Choose XML files', text: 'Pick one or many XML files. If a file name is already in the list, the app asks whether to keep both, replace the old one, or skip it.' },
+  { part: 'A', tab: 'A', sel: '#pickFolder', name: 'Choose folder', title: 'Choose folder', text: 'Add every XML file in a folder and its sub-folders in one go. Other file types are ignored.' },
+  { part: 'A', tab: 'A', sel: '#openBook', name: 'Continue an Excel file', title: 'Continue an Excel file', text: 'Open an Excel file you downloaded from this app before. Its recipes, your edits and your manual columns come back, so you can add the next batch.' },
+  { part: 'A', tab: 'A', sel: '#statsA', title: 'Counters', text: 'How many recipes and batches are in the list, how many rows still have blank amber cells, and how many files were skipped.' },
+  { part: 'A', tab: 'A', sel: '#dupStart', name: 'Find them one by one', title: 'Find duplicates one by one', text: 'This warning shows when a file name is in the list twice with the same folder. Press the button to jump to the list and see the first duplicate with all its rows.' },
+  { part: 'A', tab: 'A', sel: '#dupMore', name: 'Show the duplicated items', title: 'Show the duplicated items', text: 'Click to open a list of every duplicated file name, with its row numbers and the batch each one comes from. It stays closed until you open it.' },
+  { part: 'A', tab: 'A', sel: '#batchCard', title: 'Batches in this list', text: 'Every batch you added, with its time and number of recipes. A reminder shows when a batch still has blank amber cells.' },
+  { part: 'A', tab: 'A', sel: '#batchList [data-bshow]', name: 'Show only this batch', title: 'Show only this batch', text: 'Click the eye to see one batch in the table. Click it again to see all batches.' },
+  { part: 'A', tab: 'A', sel: '#batchList [data-brm]', name: 'Remove this batch', title: 'Remove this batch', text: 'Takes the whole batch out of the list if you added the wrong files. The app asks first, and your original files are not touched.' },
+  { part: 'A', tab: 'A', sel: '#cfgCard', title: 'XML layouts found', text: 'The kinds of XML found in your files, by machine name, such as NESTA CEDELLA or ZIGGY BULK. If one machine has two kinds with different fields, each is listed with its field count. All of them go on the “Detail Attribute Values” sheet.' },
+  { part: 'A', tab: 'A', sel: '#fillBar', title: 'Fill boxes', text: 'Type the Packaging Line, Recipe Category and Product Family once, instead of row by row. Leave a box empty to skip that column.' },
+  { part: 'A', tab: 'A', sel: '#applyFill', name: 'Apply', title: 'Apply', text: 'Copies the boxes into the rows shown in the table. Filter the table first if you want to fill only some rows.' },
+  { part: 'A', tab: 'A', sel: '#blankToggle', name: 'Fill blank cells only', title: 'Fill blank cells only', text: 'When this is on, Apply never changes cells that already have a value, so earlier batches are safe. Turn it off to replace values.' },
+  { part: 'A', tab: 'A', sel: '#filterA', name: 'Filter rows', title: 'Filter rows', text: 'Type any text, such as 3HZ or an ITF14 code. The table shows only the recipes that contain it, also when the value is on the “Detail Attribute Values” sheet.' },
+  { part: 'A', tab: 'A', sel: '#batchSel', name: 'Show batch', title: 'Show batch', text: 'Show all batches, one batch, or only the rows that still have blank amber cells.' },
+  { part: 'A', tab: 'A', sel: '#dupNext', name: 'Next duplicate', title: 'Next duplicate', text: 'Shows the next duplicated file name. Only its rows stay in the table, so you can compare them and give each one its own Packaging Line, Recipe Category or Product Family.' },
+  { part: 'A', tab: 'A', sel: '#dupPrev', name: 'Previous duplicate', title: 'Previous duplicate', text: 'Goes back to the duplicated file name before this one.' },
+  { part: 'A', tab: 'A', sel: '#dupAll', name: 'Show all rows', title: 'Show all rows', text: 'Leaves the one-by-one view and shows the whole list again.' },
+  { part: 'A', tab: 'A', sel: firstRow('bodyA', 'input[data-f="line"]'), title: 'Amber cells', text: 'Type here to key in one row. You can also copy a block of cells in Excel and paste it here with Ctrl+V.' },
+  { part: 'A', tab: 'A', sel: firstRow('bodyA', '.iconbtn.rm'), name: 'Remove this row', title: 'Remove this row', text: 'Takes one recipe out of the list. Your original XML file is not touched.' },
+  { part: 'A', tab: 'A', sel: '#clearA', name: 'Clear all', title: 'Clear all', text: 'Empties the list so you can start a new one. The app asks first.' },
+  { part: 'A', tab: 'A', sel: '#downloadA', name: 'Download Excel', title: 'Download Excel', text: 'Saves one Excel file with all batches. Each download is a new file, so earlier files are never overwritten. Keep the newest one to continue from.' },
+  { part: 'A', tab: 'A', title: 'Then edit in Excel', text: 'Change recipe values on the second sheet, “Detail Attribute Values”. Grey cells are fields that recipe does not have. To make a new recipe, copy a row there and type a new file name. The Master Recipe List has only columns A to F. Please keep the hidden “XML Source” sheet.' },
+
+  { part: 'B', tab: 'B', sel: '#dropB', title: 'Add the Excel file here', text: 'Drop the Excel file you downloaded and edited. The app compares every recipe with its original XML.' },
+  { part: 'B', tab: 'B', sel: '#pickBook', name: 'Choose Excel file', title: 'Choose Excel file', text: 'Pick the Excel file from your PC. Choosing another file replaces the one shown.' },
+  { part: 'B', tab: 'B', sel: '#statsB', title: 'Counters', text: 'Changed and new recipes, recipes identical to the original, and rows with an error. A row with an error is never written.' },
+  { part: 'B', tab: 'B', sel: '#togFolders', name: 'Folders by Packaging Line / Category / Family', title: 'Folders in the ZIP', text: 'When this is on, the ZIP has folders named after your three manual columns. Keep it on if the same file name is used on two lines.' },
+  { part: 'B', tab: 'B', sel: '#togStamp', name: 'Set “last updated” to now', title: 'Set “last updated” to now', text: 'Turn this on to write the current date and time into changed recipes, in the date style each machine uses. Unchanged recipes keep their date.' },
+  { part: 'B', tab: 'B', sel: '#filterB', name: 'Show all / Changed / New…', title: 'Choose what to show', text: 'Show every recipe, or only changed, new or identical ones, or those with warnings and errors.' },
+  { part: 'B', tab: 'B', sel: '#selShown', name: 'Select shown', title: 'Select shown', text: 'Ticks every recipe now shown in the table. For example, press “Select none”, show “Changed & new”, then press this to download only those.' },
+  { part: 'B', tab: 'B', sel: '#selNone', name: 'Select none', title: 'Select none', text: 'Removes all ticks. Only ticked recipes go into the ZIP.' },
+  { part: 'B', tab: 'B', sel: '#wrapB', title: 'What changed', text: 'One row per recipe. The old value is red and the new value is green. Please read the ⚠ lines before you use the files, for example when a signed recipe must be signed again.' },
+  { part: 'B', tab: 'B', sel: firstRow('bodyB', '[data-view]'), name: 'View XML', title: 'View XML', text: 'Opens the XML and marks the changed lines, so you can check it before it goes to a machine.' },
+  { part: 'B', tab: 'B', sel: firstRow('bodyB', '[data-save]'), name: 'Save one XML', title: 'Save one XML', text: 'Downloads just this one recipe file.' },
+  { part: 'B', tab: 'B', sel: '#downloadB', name: 'Download files (.zip)', title: 'Download the ZIP', text: 'Saves all ticked recipes as XML files in one ZIP. Unzip it, then test one recipe on the machine before you replace the others.' },
+  { part: 'end', tab: 'G', sel: '#tabG', title: 'That is everything', text: 'The Guide page lists all the buttons again, with a map of both screens. Come back here any time.' },
+];
+const PART_NAME = { 0: 'Overview', A: 'XML → Excel', B: 'Excel → XML', end: 'Finish' };
+
+/* ---- the button list on the Guide page, drawn from the real buttons ---- */
+const STATIC_ICON = {   // buttons that only exist when there is data
+  'Show only this batch': `<span class="iconbtn">${ICON.eye}</span>`, 'Remove this batch': `<span class="iconbtn rm">${ICON.x}</span>`, 'Remove this row': `<span class="iconbtn rm">${ICON.x}</span>`,
+  'View XML': `<span class="iconbtn">${ICON.eye}</span>`, 'Save one XML': `<span class="iconbtn">${ICON.down}</span>`,
+  'Show the duplicated items': '<span class="input" style="display:inline-flex;align-items:center">▸ Show the duplicated items</span>',
+  'Filter rows': '<span class="input" style="display:inline-flex;align-items:center;color:#4C6CA3">Filter rows…</span>', 'Show batch': '<span class="input" style="display:inline-flex;align-items:center">All batches ▾</span>',
+  'Show all / Changed / New…': '<span class="input" style="display:inline-flex;align-items:center">Show all ▾</span>',
+};
+function drawReference() {
+  for (const p of ['A', 'B']) $('ref' + p).innerHTML = STEPS.filter(s => s.part === p && s.name).map(s => {
+    let pic = STATIC_ICON[s.name];
+    if (!pic) {
+      const c = $(s.sel.slice(1)).cloneNode(true);
+      [c, ...c.querySelectorAll('[id]')].forEach(e => e.removeAttribute('id')); c.disabled = false; c.removeAttribute('style'); c.removeAttribute('aria-controls');
+      if (c.matches('.toggle')) pic = `<span class="toggle"><span class="sw${c.querySelector('input').checked ? ' on' : ''}"></span></span>`;
+      else { if (c.querySelector('span')) c.querySelector('span').textContent = s.name; pic = c.outerHTML; }
+    }
+    return `<div class="row"><div inert aria-hidden="true">${pic}</div><p><b>${esc(s.name)}</b> – ${esc(s.text)}</p></div>`;
+  }).join('');
+}
+
+/* ---- sample recipes, only used while the tour runs on an empty page ---- */
+function demoXml(line, asm, itf, qty) {
+  const u = (n, v) => `    <UNITS INDEX="0" UNITS_NAME="${n}">\n      <CREATION_DATE>01/12/2026 09:00:00</CREATION_DATE>\n      <DATA>${v}</DATA>\n    </UNITS>\n`;
+  return `<PRODUCT_RECIPE version="1.0">\n  <ASSEMBLY_NUMBER>${asm}</ASSEMBLY_NUMBER>\n  <FILE_CREATED_DATE>01/12/2026 09:00:00</FILE_CREATED_DATE>\n  <COMPONENT PROCESS_STEP="${line}">\n    <LAST_UPDATED>01/12/2026 09:00:00</LAST_UPDATED>\n${u('PRODUCT NUMBER', asm + '-30001')}${u('CARTON ID', asm + '-80001')}${u('MSC QTY', qty)}${u('ITF14', itf)}  </COMPONENT>\n</PRODUCT_RECIPE>`;
+}
+function demoRows(withDuplicate) {
+  const it = (line, asm, itf, qty, manual) => ({ fileName: `SAMPLE-${asm}.xml`, path: `SAMPLE-${asm}.xml`, data: parseRecipeFile(new TextEncoder().encode(demoXml(line, asm, itf, qty))), manual });
+  const cd6 = { line: 'CD6', category: 'Bulk Pack', family: 'Sample family' };
+  const rows = [makeRow(it('NESTA', 'AB12', '10000000000014', '24', cd6), -1), makeRow(it('NESTA', 'AB34', '10000000000021', '30', cd6), -1), makeRow(it('ERNESTA', 'CD56', '10000000000038', '12', {}), -2)];
+  if (withDuplicate) rows.push(makeRow(it('NESTA', 'AB12', '10000000000014', '24', cd6), -2));   // the same file name in the same folder, to show the duplicate tools
+  return rows;
+}
+function demoBook() {   // the same samples as an "edited" workbook: one changed value and one new recipe
+  const book = { sheets: buildSheets(demoRows(), COLUMNS).map(sh => ({ name: sh.name, state: 'visible', rows: new Map([sh.columns.map(c => c.header), ...sh.rows].map((r, i) => [i + 1, new Map(r.map((v, c) => [c + 1, { v }]).filter(([, c]) => c.v !== ''))])) })) };
+  const nesta = book.sheets.find(s => s.name === DETAIL_SHEET), col = h => [...nesta.rows.get(1)].find(([, c]) => c.v === h)[0];
+  nesta.rows.get(2).set(col('MSC QTY'), { v: '36' });
+  nesta.rows.set(nesta.rows.size + 1, new Map([[col('Recipe File Name'), { v: 'SAMPLE-NEW1.xml' }], [col(FOLDER_REF), { v: 'CD6 / Bulk Pack / Sample family' }], [col('ASSEMBLY_NUMBER'), { v: 'NEW1' }], [col('COMPONENT @PROCESS_STEP'), { v: 'NESTA' }], [col('MSC QTY'), { v: '24' }]]));
+  return book;
+}
+
+/* ---- running the tour ---- */
+let tour = null;
+function startTour(part) {
+  const steps = STEPS.filter(s => part === 'all' || s.part === part || s.part === 'end');
+  tour = { steps, i: 0, back: document.activeElement, tab: ['A', 'B', 'G'].find(t => !$('panel' + t).hidden), y: window.scrollY, undo: [] };
+  if (!rowsA.length) {
+    const keep = { batches, nextId, unsaved, msg: $('msgA').textContent, extra: extraCols, sel: $('batchSel').value, filter: $('filterA').value };
+    extraCols = []; $('filterA').value = ''; $('batchSel').dataset.want = 'all';
+    rowsA = demoRows(true); const t = new Date();
+    batches = [{ id: -1, kind: 'xml', label: 'sample files', time: t, added: 2, replaced: 0 }, { id: -2, kind: 'xml', label: 'more sample files', time: t, added: 2, replaced: 0 }];
+    renderA(); sayA('Sample recipes, shown only during the tour.');
+    tour.undo.push(() => { rowsA = []; batches = keep.batches; nextId = keep.nextId; unsaved = keep.unsaved; extraCols = keep.extra; $('filterA').value = keep.filter; $('batchSel').dataset.want = 'all'; renderA(); sayA(keep.msg); });
+  }
+  if (!builds.length) {
+    const keep = { book, msg: $('msgB').textContent, name: $('bookName').textContent, hidden: $('problemsB').hidden, html: $('problemsB').innerHTML, filter: $('filterB').value };
+    $('filterB').value = 'all'; book = demoBook(); rebuild(false); $('bookName').textContent = 'sample file'; sayB('Sample recipes, shown only during the tour.');
+    tour.undo.push(() => { book = keep.book; builds = []; selected = new Set(); $('filterB').value = keep.filter; renderB(); $('problemsB').hidden = keep.hidden; $('problemsB').innerHTML = keep.html; $('bookName').textContent = keep.name; sayB(keep.msg); });
+  }
+  document.querySelector('.wrap').inert = true; $('tour').hidden = false;
+  showStep(0);
+}
+function endTour() {
+  if (!tour) return;
+  const t = tour; tour = null;
+  $('tour').hidden = true; document.querySelector('.wrap').inert = false;
+  t.undo.forEach(f => f());
+  switchTab(t.tab); window.scrollTo(0, t.y);
+  if (t.back && t.back.isConnected && t.back.focus) t.back.focus({ preventScroll: true });
+}
+function showStep(i) {
+  tour.i = i; const s = tour.steps[i], n = tour.steps.length;
+  if (s.tab) switchTab(s.tab);
+  $('tourPart').textContent = `${PART_NAME[s.part]} · step ${i + 1} of ${n}`;
+  $('tourTitle').textContent = s.title; $('tourText').textContent = s.text;
+  $('tourBar').style.width = `${((i + 1) / n) * 100}%`;
+  $('tourBack').disabled = i === 0; $('tourNext').textContent = i === n - 1 ? 'Finish' : 'Next'; $('tourEnd').hidden = i === n - 1;
+  const el = s.sel && document.querySelector(s.sel);
+  if (el) {   // centre it; move it to the top when the card would not fit above or below
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    const b = el.getBoundingClientRect(), need = $('tourCard').offsetHeight + 34;
+    if (b.top < need && window.innerHeight - b.bottom < need) el.scrollIntoView({ block: 'start', inline: 'center' });
+  }
+  placeTour(); $('tourNext').focus({ preventScroll: true });
+}
+function placeTour() {   // ring around the item, card next to it without covering it
+  if (!tour) return;
+  const s = tour.steps[tour.i], el = s.sel && document.querySelector(s.sel), hole = $('tourHole').style, card = $('tourCard');
+  const W = document.documentElement.clientWidth, H = window.innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 16, pad = 6;
+  const put = (x, y) => { card.style.left = Math.max(12, Math.min(x, W - cw - 12)) + 'px'; card.style.top = Math.max(12, Math.min(y, H - ch - 12)) + 'px'; };
+  const r = el && el.getBoundingClientRect();
+  if (!r || !r.width) { hole.left = '50%'; hole.top = '50%'; hole.width = hole.height = '0px'; hole.outlineWidth = '0'; put((W - cw) / 2, (H - ch) / 2); return; }
+  const L = Math.max(4, r.left - pad), T = Math.max(4, r.top - pad), R = Math.min(W - 4, r.right + pad), B = Math.min(H - 4, r.bottom + pad);
+  hole.outlineWidth = '4px'; hole.left = L + 'px'; hole.top = T + 'px'; hole.width = (R - L) + 'px'; hole.height = (B - T) + 'px';
+  const cx = (L + R) / 2 - cw / 2, cy = (T + B) / 2 - ch / 2;
+  if (B + gap + ch < H) put(cx, B + gap);
+  else if (T - gap - ch > 0) put(cx, T - gap - ch);
+  else if (R + gap + cw < W) put(R + gap, cy);
+  else if (L - gap - cw > 0) put(L - gap - cw, cy);
+  else put(W - cw - 24, H - ch - 24);
+}
+$('tourNext').addEventListener('click', () => { if (tour.i === tour.steps.length - 1) endTour(); else showStep(tour.i + 1); });
+$('tourBack').addEventListener('click', () => { if (tour.i > 0) showStep(tour.i - 1); });
+$('tourEnd').addEventListener('click', endTour);
+window.addEventListener('resize', placeTour); window.addEventListener('scroll', placeTour, true);
+document.addEventListener('keydown', e => {
+  if (!tour) return;
+  if (e.key === 'Escape') { e.preventDefault(); endTour(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('tourNext').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('tourBack').click(); }
+});
+document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', () => startTour(b.dataset.tour)));
+
+renderA(); renderB(); drawReference();
+
+// First visit on this PC: offer the tour once
+(async () => {
+  const KEY = 'recipeConverter.welcomeShown';
+  try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch (e) { return; }
+  const a = await ask({ title: 'New here? Take the guided tour', html: '<p>It points at one button at a time and says what it does, using sample recipes. You can also start it later from the Guide page.</p>',
+    buttons: [{ id: 'cancel', label: 'Not now', cls: 'ghost' }, { id: 'go', label: 'Start the tour', focus: true }] });
+  if (a) startTour('all');
+})();
+</script>
+</body>
+</html>
